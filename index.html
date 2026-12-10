@@ -1,0 +1,1768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The World of Transact</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%2315426e%22/%3E%3Cpath d=%22M9 12c3-3 7-2 8 1s5 2 6 5-3 6-6 5-3-4-6-4-4-4-2-7z%22 fill=%22%236FAF9A%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/800.css">
+<style>
+:root{
+  --space:#050913; --glass:rgba(16,26,46,.58); --glass-strong:rgba(14,22,40,.86); --edge:rgba(170,200,255,.14);
+  --ink:#E9EEF7; --soft:#A7B3C7; --faint:#6F7C93; --glow:#8FD3FF;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+  --ease:cubic-bezier(.22,.8,.24,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 30% 40%,#0B1530 0%,#060B18 45%,var(--space) 100%);color:var(--ink);font:15px/1.5 var(--font)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+#globe{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#globe.hovering{cursor:pointer}
+#globe:active{cursor:grabbing}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:16px;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.hud{position:fixed;z-index:5}
+
+/* title and search */
+.title{top:18px;left:18px;width:340px;padding:16px 18px 14px}
+.title h1{margin:0;font-size:25px;font-weight:800;letter-spacing:-.01em;line-height:1.1}
+.title p{margin:6px 0 12px;color:var(--soft);font-size:13px;line-height:1.45}
+.search{position:relative}
+.search input{width:100%;height:38px;border-radius:10px;border:1px solid var(--edge);background:rgba(5,10,22,.55);color:var(--ink);padding:0 12px;font:inherit;font-size:14px}
+.search input::placeholder{color:var(--faint)}
+.results{list-style:none;margin:6px 0 0;padding:4px;display:none;background:var(--glass-strong);border:1px solid var(--edge);border-radius:12px;max-height:300px;overflow:auto}
+.results.open{display:block}
+.results button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-radius:8px;padding:7px 9px;text-align:left}
+.results button:hover,.results button:focus-visible{background:rgba(143,211,255,.12);outline:none}
+.results .none{padding:8px 10px;color:var(--soft);font-size:13px}
+.pfx-chip{display:inline-grid;place-items:center;min-width:32px;height:22px;padding:0 6px;border-radius:6px;font-weight:800;font-size:12px;color:#0B1220;background:var(--c,#8FD3FF)}
+.results small{color:var(--faint);margin-left:auto;font-size:12px}
+
+/* visited counter */
+.visited{top:18px;right:18px;display:flex;align-items:center;gap:10px;padding:9px 14px 9px 10px;transition:right .5s var(--ease)}
+.visited svg{width:38px;height:38px;transform:rotate(-90deg)}
+.visited .track{stroke:rgba(255,255,255,.12)} .visited .bar{stroke:var(--glow);transition:stroke-dashoffset .8s var(--ease)}
+.visited b{font-size:17px;font-weight:800;display:block;line-height:1.1}
+.visited span{font-size:12px;color:var(--soft)}
+.visited.pop{animation:pop .6s var(--ease)}
+@keyframes pop{40%{transform:scale(1.12)}}
+
+/* legend */
+.legend{left:18px;bottom:18px;padding:12px 12px 10px;width:250px}
+.hud h2{margin:0 0 8px 4px;font-size:12px;font-weight:600;color:var(--soft)}
+#legend{display:flex;flex-direction:column;gap:2px}
+#legend button{display:flex;align-items:center;gap:9px;background:none;border:0;border-radius:8px;padding:4px 6px;font-size:13px;text-align:left;color:var(--ink);transition:opacity .25s}
+#legend button:hover{background:rgba(255,255,255,.06)}
+#legend button i{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.15) inset}
+#legend button small{margin-left:auto;color:var(--faint)}
+#legend.filtering button[aria-pressed="false"]{opacity:.45}
+#legend button[aria-pressed="true"]{background:rgba(255,255,255,.09)}
+
+/* leaderboard */
+.board{right:18px;bottom:18px;width:270px;padding:12px 12px 10px;transition:opacity .4s,transform .5s var(--ease)}
+#board{list-style:none;margin:0;padding:0;counter-reset:r}
+#board button{display:grid;grid-template-columns:22px 1fr auto;gap:2px 8px;align-items:center;width:100%;background:none;border:0;border-radius:8px;padding:5px 6px;text-align:left}
+#board button:hover{background:rgba(255,255,255,.06)}
+#board .rk{color:var(--faint);font-weight:800;font-size:13px}
+#board .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#board .nm b{margin-right:6px}
+#board .ct{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+#board .meter{grid-column:2/4;height:4px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+#board .meter i{display:block;height:100%;background:var(--c);border-radius:3px}
+body.panel-open .board{opacity:0;pointer-events:none;transform:translateX(30px)}
+
+.hint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:4;font-size:12.5px;color:var(--soft);background:rgba(5,10,22,.45);padding:6px 14px;border-radius:20px;border:1px solid var(--edge);transition:opacity .6s;pointer-events:none;white-space:nowrap}
+body.panel-open .hint,.hint.gone{opacity:0}
+
+/* labels */
+.labels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.label{position:absolute;left:0;top:0;transform:translate(-50%,-50%);transition:opacity .3s;will-change:transform,opacity;text-align:center;white-space:nowrap;
+  text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.5)}
+.label .pfx{display:block;font-weight:800;letter-spacing:.02em;transition:opacity .35s,transform .35s var(--ease)}
+.label .full{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);opacity:0;transition:opacity .35s,transform .35s var(--ease);font-weight:600;font-size:.62em;display:flex;align-items:center;gap:.45em}
+.label .full .badge{font-size:.72em;font-weight:800;padding:.1em .45em;border-radius:.35em;background:var(--c);color:#0B1220;text-shadow:none}
+.labels.zoomed .label .pfx{opacity:0;transform:scale(.85)}
+.labels.zoomed .label .full{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.label.dim{filter:brightness(.55)}
+.label.sel .pfx,.label.sel .full{color:#fff}
+
+/* tooltip */
+.tooltip{position:fixed;z-index:6;pointer-events:none;padding:8px 11px;border-radius:10px;background:var(--glass-strong);border:1px solid var(--edge);font-size:13px;opacity:0;transform:translate(14px,14px);transition:opacity .15s;white-space:nowrap}
+.tooltip.show{opacity:1}
+.tooltip b{margin-right:6px}
+.tooltip span{color:var(--soft)}
+
+/* passport panel */
+#passport{position:fixed;z-index:8;top:12px;right:12px;bottom:12px;width:440px;perspective:1600px;transform:translateX(calc(100% + 30px));transition:transform .6s var(--ease),width .5s var(--ease);pointer-events:none}
+#passport.wide{width:min(600px,calc(100vw - 24px))}
+#passport.open{transform:none;pointer-events:auto}
+.book{position:relative;height:100%;border-radius:20px;background:var(--glass-strong);border:1px solid var(--edge);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden}
+.book::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:20px;background:radial-gradient(120% 60% at 0% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 60%)}
+.page{position:relative;height:100%;overflow:auto;padding:22px 22px 40px;transform-origin:left center;backface-visibility:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.page.flip-out{animation:flipOut .32s ease-in forwards}
+.page.flip-in{animation:flipIn .45s var(--ease)}
+@keyframes flipOut{to{transform:rotateY(-88deg);opacity:.2}}
+@keyframes flipIn{from{transform:rotateY(70deg);opacity:.2}}
+.close{position:absolute;top:12px;right:12px;z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid var(--edge);background:rgba(5,10,22,.6);font-size:20px;line-height:1;display:grid;place-items:center}
+.close:hover{background:rgba(255,255,255,.1)}
+
+.pp-head{display:grid;grid-template-columns:112px 1fr;gap:16px;align-items:center;margin:6px 40px 18px 0;position:relative}
+.emblem svg{width:112px;height:75px;display:block;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.12) inset}
+.emblem{animation:wave 4s ease-in-out infinite;transform-origin:left center}
+@keyframes wave{50%{transform:perspective(300px) rotateY(-7deg)}}
+.pp-id small{display:block;color:var(--faint);font-size:12px}
+.pp-id h2{margin:2px 0 7px;font-size:23px;line-height:1.12;font-weight:800;letter-spacing:-.01em}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px 3px 8px;border-radius:20px;background:color-mix(in srgb,var(--c) 22%,transparent);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pp-id{padding-right:64px}
+.stamp{position:absolute;right:-34px;top:-6px;width:88px;height:88px;pointer-events:none;opacity:0;transform:rotate(-14deg)}
+.stamp.shown{opacity:.85}
+.stamp.thud{animation:stamp .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{0%{opacity:0;transform:scale(2.6) rotate(-35deg)}55%{opacity:.95;transform:scale(.92) rotate(-12deg)}100%{opacity:.85;transform:scale(1) rotate(-14deg)}}
+.book.shake{animation:shake .35s .32s}
+@keyframes shake{25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,0)}}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
+.stats div{background:rgba(255,255,255,.05);border:1px solid var(--edge);border-radius:12px;padding:10px 8px 8px;text-align:center}
+.stats b{display:block;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats b i{font-style:normal}
+.stats span{display:block;font-size:11px;color:var(--soft);line-height:1.3;margin-top:3px}
+.page section{margin-top:22px}
+.page h3{margin:0;font-size:16px;font-weight:800}
+.page .sub{margin:2px 0 10px;font-size:12.5px;color:var(--faint)}
+.about{margin:6px 0 0;color:#D5DDEA;font-size:14.5px;line-height:1.6}
+
+.cities{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.city{position:relative;background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:12px;transition:background .2s,border-color .2s}
+.city:hover{background:rgba(255,255,255,.08)}
+.city::before{content:"";position:absolute;left:11px;top:12px;width:14px;height:14px;background:var(--c);opacity:.85;pointer-events:none;
+  clip-path:polygon(0 100%,0 45%,30% 45%,30% 15%,62% 15%,62% 0,100% 0,100% 100%)}
+.city .ctoggle{display:block;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:10px 11px 10px 34px}
+.city code{font-family:var(--mono);font-size:11.5px;font-weight:600;word-break:break-all;display:block}
+.city .cbody{max-height:0;overflow:hidden;padding:0 11px 0 34px;transition:max-height .35s var(--ease),padding .35s}
+.city .cbody p{margin:0;font-size:12.5px;color:var(--soft);line-height:1.45}
+.city.open{grid-column:1/-1;background:color-mix(in srgb,var(--c) 14%,transparent);border-color:color-mix(in srgb,var(--c) 50%,transparent)}
+.city.open .cbody{max-height:170px;padding-bottom:11px}
+.readhelp{margin-top:8px;border:0;border-radius:16px;padding:4px 12px;font-size:12px;font-weight:600;background:var(--c);color:#0B1220}
+
+/* sub-modules and applications list */
+.pq,.ftools input{width:100%;height:34px;border-radius:9px;border:1px solid var(--edge);background:rgba(5,10,22,.55);color:var(--ink);padding:0 11px;font:inherit;font-size:13px;margin-bottom:8px}
+.provs details{border:1px solid var(--edge);border-radius:11px;margin-bottom:6px;background:rgba(255,255,255,.03)}
+.provs details.flash{animation:flash 1.2s var(--ease)}
+@keyframes flash{0%,40%{background:color-mix(in srgb,var(--pc) 35%,transparent)}}
+.provs summary{display:flex;align-items:center;gap:9px;padding:8px 11px;cursor:pointer;font-size:13.5px;font-weight:600;list-style:none}
+.provs summary::-webkit-details-marker{display:none}
+.provs summary i{width:12px;height:12px;border-radius:3px;background:var(--pc);flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.2) inset}
+.provs summary small{margin-left:auto;color:var(--faint);font-weight:400;font-variant-numeric:tabular-nums}
+.provs details > .sub{margin:0 11px 6px}
+.towns{display:flex;flex-wrap:wrap;gap:5px;padding:0 10px 10px}
+.town{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--edge);background:rgba(5,10,22,.4);border-radius:7px;padding:3px 8px;font-size:11.5px}
+.town:hover{background:color-mix(in srgb,var(--pc) 30%,transparent)}
+.town code{font-family:var(--mono);font-weight:600}
+.town small{color:var(--faint);font-size:10.5px}
+.town.cap code{color:#FFE7A3}
+
+/* application page: the help text */
+.back{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--edge);background:rgba(255,255,255,.05);border-radius:18px;padding:4px 12px 4px 5px;font-size:12.5px;margin:0 44px 14px 0}
+.back:hover{background:rgba(255,255,255,.1)}
+.back svg{width:26px;height:17px;border-radius:3px}
+.ct-head{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:center;margin-bottom:12px}
+.ct-icon{width:46px;height:46px;border-radius:12px;background:color-mix(in srgb,var(--c) 28%,transparent);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);position:relative}
+.ct-icon::after{content:"";position:absolute;inset:11px;background:var(--c);clip-path:polygon(0 100%,0 45%,30% 45%,30% 15%,62% 15%,62% 0,100% 0,100% 100%)}
+.ct-head small{display:block;color:var(--faint);font-size:12px}
+.ct-head h2{margin:2px 0 6px;font-size:20px;line-height:1.15;word-break:break-all}
+.ct-head h2 code{font-family:var(--mono);font-weight:700}
+.rels{display:flex;gap:5px;flex-wrap:wrap}
+.rel{font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;border:1px solid var(--edge);color:var(--faint);text-decoration:line-through}
+.rel.on{color:var(--ink);text-decoration:none;background:rgba(255,255,255,.07)}
+.rel.cap{color:#1a1206;background:#FFE7A3;border-color:#FFE7A3;text-decoration:none}
+.ftools{position:sticky;top:-22px;z-index:2;padding:8px 0 2px;margin:0 -2px;background:linear-gradient(var(--glass-strong) 80%,transparent)}
+.seg{display:flex;gap:5px;margin-bottom:6px}
+.seg button{border:1px solid var(--edge);background:none;border-radius:14px;padding:3px 11px;font-size:12px;color:var(--soft)}
+.seg button[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#0B1220;font-weight:600}
+.flist{list-style:none;margin:0;padding:0;border-top:1px solid var(--edge)}
+.flist li{display:grid;grid-template-columns:34px 1fr auto;gap:3px 10px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.06)}
+.flist li[hidden]{display:none}
+.flist .p{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px;text-align:right}
+.flist code{font-family:var(--mono);font-size:12.5px;font-weight:700;word-break:break-all}
+.flist .alt{display:block;font-family:var(--mono);font-size:11px;color:var(--faint);word-break:break-all}
+.flist .d{grid-column:2/4;margin:0;font-size:12.5px;color:var(--soft);line-height:1.45}
+.flist .d.none{color:var(--faint);font-style:italic}
+.badges{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start;max-width:170px}
+.bdg{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.08);color:var(--soft);white-space:nowrap}
+.bdg.m{background:#E9B96E;color:#1a1206}
+.bdg.mv{background:rgba(143,211,255,.2);color:#C4E8FF}
+.bdg.new{background:#7FD3A0;color:#06180D}
+.gone-list{display:flex;flex-wrap:wrap;gap:5px}
+.gone-list code{font-family:var(--mono);font-size:11.5px;padding:2px 7px;border-radius:6px;background:rgba(255,120,120,.1);color:#F2B8B8;text-decoration:line-through}
+.refs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.refs li{font-family:var(--mono);font-size:11.5px;color:var(--soft);word-break:break-all}
+.helpdoc{display:inline-block;border-radius:18px;padding:7px 15px;font-weight:600;font-size:13px;background:var(--glow);color:#071222;text-decoration:none}
+.page .none-note{color:var(--faint);font-size:13px}
+
+/* atlas labels: sub-module and application names on the globe */
+.atlas-labels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.plabel,.clabel{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
+.plabel{font-style:italic;font-weight:600;letter-spacing:.12em;color:rgba(240,244,250,.8);text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.65)}
+.clabel{font-size:11px;font-weight:600;color:#F2F5FA;pointer-events:auto;cursor:pointer;padding:1px 4px;border-radius:4px;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.75)}
+.clabel:hover,.clabel.on{background:rgba(5,10,22,.8);color:#fff;text-shadow:none;box-shadow:0 0 0 1px var(--glow)}
+.clabel.cap{font-size:12.5px;font-weight:800;color:#FFE7A3}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:20px;color:#0B1220;background:var(--c);box-shadow:0 2px 10px color-mix(in srgb,var(--c) 35%,transparent)}
+.routes{display:flex;flex-wrap:wrap;gap:7px}
+.route{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--edge);border-radius:12px;padding:5px 11px 5px 5px;font-size:13px;transition:transform .2s var(--ease),background .2s}
+.route:hover{background:rgba(255,255,255,.1);transform:translateY(-2px)}
+.route svg{width:30px;height:20px;border-radius:3px}
+
+.play{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:20px;padding:7px 15px 7px 12px;font-weight:600;font-size:13px;background:var(--glow);color:#071222;margin-bottom:12px}
+.play svg{width:14px;height:14px}
+.timeline{list-style:none;margin:0;padding:0 0 0 4px;position:relative}
+.timeline::before{content:"";position:absolute;left:14px;top:10px;bottom:10px;width:2px;background:rgba(255,255,255,.1)}
+.timeline .fill{position:absolute;left:14px;top:10px;width:2px;height:0;background:var(--c);box-shadow:0 0 10px var(--c);transition:height .6s var(--ease)}
+.timeline li{position:relative;padding:6px 0 10px 36px;color:var(--soft);font-size:13.5px;line-height:1.45;transition:color .3s}
+.timeline li::before{content:attr(data-n);position:absolute;left:2px;top:5px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;background:#16233D;border:2px solid rgba(255,255,255,.14);color:var(--soft);transition:all .3s}
+.timeline li.done{color:#C9D3E3}
+.timeline li.done::before{border-color:var(--c);color:var(--ink)}
+.timeline li.now{color:#fff}
+.timeline li.now::before{background:var(--c);border-color:var(--c);color:#071222;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 25%,transparent)}
+.mod{display:inline-block;font-size:11px;font-weight:800;padding:0 5px;border-radius:4px;background:var(--c);color:#0B1220;margin:0 1px}
+
+.fail{position:fixed;inset:0;display:grid;place-items:center;z-index:20;padding:30px;text-align:center}
+.fail div{max-width:460px}
+.fail[hidden]{display:none}
+
+@media (max-width:760px){
+  .title{left:10px;right:10px;top:10px;width:auto;padding:12px 14px}
+  .title h1{font-size:20px} .title p{display:none}
+  .visited{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));right:10px;padding:6px 10px 6px 6px}
+  .visited svg{width:30px;height:30px}
+  .legend{left:10px;right:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;max-width:calc(100% - 150px);padding:6px}
+  .legend h2{display:none}
+  #legend{flex-direction:row;overflow-x:auto;gap:4px;scrollbar-width:none}
+  #legend button{white-space:nowrap;padding:4px 8px}
+  #legend button small{display:none}
+  .board{right:10px;left:auto;top:auto;bottom:calc(66px + env(safe-area-inset-bottom));width:auto;padding:0}
+  .board details{padding:6px 10px}
+  .board summary{font-size:12.5px;font-weight:600;color:var(--soft);cursor:pointer}
+  .board[data-mobile] #board{margin-top:6px;width:230px}
+  .hint{display:none}
+  #passport{top:auto;left:0;right:0;bottom:0;width:100%;height:74vh;transform:translateY(105%)}
+  #passport.open{transform:none}
+  .book{border-radius:20px 20px 0 0}
+  .book::after{content:"";position:absolute;top:8px;left:50%;width:44px;height:4px;margin-left:-22px;border-radius:3px;background:rgba(255,255,255,.25)}
+  .pp-head{grid-template-columns:84px 1fr;margin-right:36px}
+  .emblem svg{width:84px;height:56px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stamp{right:-20px;width:80px;height:80px}
+  #passport.wide{width:100%}
+  .badges{max-width:110px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<!-- Libraries: cdn.jsdelivr.net only -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-tricontour@1.0.2/dist/d3-tricontour.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-geo-voronoi@2.1.0/dist/d3-geo-voronoi.min.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="globe" aria-label="Globe of Transact modules. Use the search, the regions or the largest modules list to open a module."></canvas>
+<div id="labels" class="labels" aria-hidden="true"></div>
+<div id="atlasLabels" class="atlas-labels" aria-hidden="true"></div>
+<div id="tooltip" class="tooltip" aria-hidden="true"></div>
+
+<header class="hud title glass">
+  <h1>The World of Transact</h1>
+  <p>Every main module of Temenos Transact is a land on the globe. The more features a module has, the more land it owns. Click a module to zoom in and see its sub-modules and every application in them.</p>
+  <div class="search">
+    <input id="search" type="search" placeholder="Find a module or application, like FT or ACCOUNT" aria-label="Find a module or an application" autocomplete="off" aria-controls="results" aria-expanded="false">
+    <ul id="results" class="results" role="listbox" aria-label="Matching modules and applications"></ul>
+  </div>
+</header>
+
+<div class="hud visited glass" id="visited" role="status" aria-live="polite">
+  <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="track" cx="20" cy="20" r="16" fill="none" stroke-width="4"/><circle class="bar" id="ring" cx="20" cy="20" r="16" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
+  <div><b id="visitedCount">0/26</b><span>Modules visited</span></div>
+</div>
+
+<nav class="hud legend glass" aria-label="Filter modules by region">
+  <h2>Regions</h2>
+  <div id="legend"></div>
+</nav>
+
+<section class="hud board glass" id="boardBox" aria-labelledby="boardTitle">
+  <h2 id="boardTitle">Largest modules</h2>
+  <ol id="board"></ol>
+</section>
+
+<div class="hint" id="hint">Drag to turn the globe. Scroll to zoom in and read the full names.</div>
+
+<aside id="passport" role="dialog" aria-modal="false" aria-labelledby="ppName" aria-hidden="true">
+  <div class="book" id="book">
+    <button class="close" id="close" aria-label="Close the passport">&times;</button>
+    <div class="page" id="page"></div>
+  </div>
+</aside>
+
+<div class="fail" id="fail" hidden><div><h1>The globe could not start</h1><p id="failMsg"></p></div></div>
+
+<!-- ATLAS: filled by pipeline/build_globe.py from the knowledge databases (gzip + base64). Do not edit by hand. -->
+<script id="atlas-data" type="text/plain">H4sIAJ8oGmsC/519WXcbybHmX5mjZw4Oaq/yGwgUSFjYugrQ4j5+oCV2N8eSqEtJtnvumf8+8UXumVEgdY9NNQnEV5VLZGwZGfnfr36//3L/dPf9/uOrv7zK53n9v7P8f2fz/zUv/5LP/9f5tHx19erp/tP93bf7b6/+8uurIS/okyGvXv396tW3708PX37nzxefHu6+7e6+3P1+//n+y3eiWXz7dv/9+PT44f7bN6KiT5Z3n+6/fLx7wq9/3D39fr98/PLbA3/z+Pnr3Zc/l0/3d98fHr/wJ+arH09P918+/Ol98O374+f7J+/XxYfvD/96+P4nfbR6fPp8R+S7xy8P3x9BdHj6/e7Lw//lB4/fn358+P7j6Z4+P979iZZ+Q3eo/8e7p7vP99/vn/DB+O/7+6+q0W/uPv0wjVocN/h3wKAsPt0/hd1bPH0Y7z/8eFINob/+oEbxN9dPj//+xi3Wv/Vf/uvHw9OfaiC+fLn/9E11mQb07kG1if76FzVGvXh1/+mB/gJg/fDp/vz10+PdR/pj84Ua/Nvdh3vz+5e7T+fvD59UE7aPH+4+0XO+qwnhP4f73+4xnvff+JPff1ctpJn7SIOA3z7efVpjKP79+PRP/P3w4elxvH/61wO/Zff48f7T9d0X/kqNsXrCgdr39PDxPhgS+uMjDbidu+H+6+OTGvIfn+6/9V/o9XjqSPPO/7HD595Ic3Z/91k9b/zz2/f7z6e7f3zi9p+e7r58u/uA2UE3nx4/0Yfnr+jJN/7t96e7j3iGG5M3akzx9eLDh8cfX74vPz1+UxyhPzh8vf+iZ1R9MH6nB2quvr77ROx1716yvPv2x/rT47/VlNH8ffjuce3x8duDZp7VauE61ROlz+7re37Y7cPvf7x5/PTjM0/o2o7bZj2Meop/xwAt/7j/oCbnmhYm/bIf146l9/ffv+vxevztu+6E/uA7TTT9enj6qDn9+2fi4gfzvTeiq7vvd24M3G9maNSS00tC/6WW9Tf/Ezsv5pPd3dev4TN2xC93v4efHZ/uv1FX7MrTHw/3kDkfzKckvIi5Pn9++KYXCq/Kb26eFv+6e/h09w8z+/rTHRbZ/Rf8ig9/fPn46f72gcQgrVmzKH+/18zrFikNALXUSq/Db7+53zX344NPd9SaDxrN5JbD3BL3RBXY4dPD7w+2lf2/6Emqbf1/PnBbBrU413cfDNGaeEc91F+tmy9/3BOD6J4pfuExDIlIUtBAer9CAN/TzOuB3T58fvjOYuHpn/eY8SUxw6fH338wrz1+JyZ++/D9j49Pd/++w9zSUNBHzFAYiY8/lIB9IsIHEuzfHW/ePn56+Hj3p/uAmO9Rr3n9CYsG9+f44Y/7j/SR+uSRBx2//HCE1OXHjw8fHPcR97CY+/5w94le8MFIo+TT9X/4c/598fH/kD4xOkF/eEOz6v6yb1STu/hOzPiPHzw1+iPFTL7o87hTf+bPhf5o8xmCkVWE/iTQpfTZ50fMjdeAr8Tp3vL65cejXS1KzKpO84pRSs+Ah/t/3z19pEcQb3y2whjC4O63+xVhSWZdP/7HSWH+joTKJ9OekUb6nmXFb9zm8Stx5bfdvR5+X2COP/6xeHoCD3/mxUriR7cy/Ma24cc/mPv0798+PD18ZdXtNeXfD7/h0ac7tPF0//R58VnLKE9+mQdC9vMivL97sopaqWYnjxc/vj/+Rusx/OQz7CIazLuHp9Pj4yf3pZYjLIb9T7/803bwm//59w9/4M/7J/chYf/rx73396e7h8/f/L9Vey2zpF9hmH98U5PNHz/4I+w/C3qEhE388dM9kWKZ/rmC5UNK9s4bas/AMksxfCFpiPsJ4Or+Hw/faQj/4LUdfX7pjauHp/sP35ksHqHVD+KyD/TOaNjX77zf76daRHYTfR5M+ubLP4htPi7JpHn7+PTR/4LNs5vzhv/AalFjZVh+Q4bPQ/QCRRfKWXyi9Z3/hTLM9CxeL5aje0rw1e3r5fZm4ruJj8/jYnkLyc069R4q6yurA8+EU1/pdrnP2SZgw0R13P2tloBH+eP7xMjRNxN91iwksLP+Zvvw2/2HPz+QJn589ADDPYmuL97fJPj9daQ/pmb88zcyw8jImvxOdSv60KN+/AaZCX3z2RsuLY8n2Gq4h5V+b7Du84dv/1Qs531GTYee+fLRCVPPzt0uJt4xHlb9YeVbxJ4RF3xM+hZmm+ooi0maEEdxGjZH7y9PVhqv4EZ5g8Hr35Ks/+PxxzdvTN7ek6H6nTy8h9+/hL24eXr88dWX8qf7T2STrR9gbZHe9dgWUp67oMaeATQ2NKJsU+wefmPVO56O+PfD8X5NLMfy/8P49LH/F4Td3VdtBI0fPlhrmX4ntn3QI/xNf5LQ8ycwZn6DVNE66cNvi4//evj2+PSnNsnpE+/Bv0FFEsWKzMo/aXE9uU//qVxGB6PxfUDXzQePa6wZ96bHI4nR38geegztUfrGOEK7O/J3nia/NqOmvBH+7vv1p8cP/9TG/gd0mKzBTzf0hG/6k8DLHMHY5JY/XatFF/ztOS/0ue3Hd/YBP9l3kPGn7MQTvC1NwxPrD7f6pP8PNd09kz9jlnFP+04WLMcO9JNMK3xz4wPMxg/3pz+/ak+M+CZwPIlCcxocpI/O3cHnviFDf3+nARvuPzx+gW3tpoe7Y572L48H/mVDAs4LjKZWWazfrA6wUlf7ykpKKs2cepQ0Q2wlB9Zc/x/2Lf2P3GKlj96T/O+/8DPp0cpL+S8XNPnjv6wOf/yqPiDrSln5xgmgQdT88mA9AZ4Oz2FYPn76RO184iVKbeKQw+k/X8zSN54D/9eTMMYSVb6boVo+PlFHMH+GiBelEk568M9fmHRB7/mT5JvyN77qjvNfcMG/kn0G+r9fvfr8qAb/L/9NsuPVX379dX71a1bOu6uszOb4J8M/+d//Th9f/Zp32VXeFVd1UeKTnD4s2g6/FvT/tqUvavxV4q/6qmibq7pu8UlF1G1xlbflVZHTN/Sgosvpp6Wf7qqcz+kno5+cfoqrsmjphz5v51dVm9FTsqumzq+yommpQXO0ikjpnxL/VPRPy42s6eUZYTNuVUN/5fTknJ6c01Pzkn4q+mnoh6hyekNBbyzwRvquoO86+m+H/9bUG3prVV81Df1Qy5u2umqpdVlOzaV/qBUFjQb9U+KfBv+0+AfDN5+jBS2GiB5H/9QYSbQ04zHq+Js5vuHnqDGe85ByHwv8A9C84a8yzEye8e855qKjYemumgKNytGeCv/U+KcBDE/JMD4Z/sz4T7Qs55ZlNGUgzIkuL7lJREyPndMUEyqvGIVWlNQ24pX+GgxCXfi10s2g0S5KmsES41hfVcQ3FXWhotmrSswczz29/teKWlgX6sUt/lR96sAWPFU0Tb8W9E+hHk0z9mulv6HOFpgwHiGaxl8r1dwcbNYV/CsaVVb8a41fM2pATj/qW24Atami+Wwa+mnpRz0cjSHGrGh6K5reChNY1uo7al1V8RMKal1TqF/RsoqoK6JuMD8NFkqDkW3xW8sdILYiMhoTGsaqwrtpbGoaE+Lkiji5Ug0v0J1a/UrdaYi6IeqGqBuibpjv1dcVFhUtH7SSBqpRS61AdyseGhqkXxtaLE2b048CUfdq4tMaw08cVdN6qYlPamKTmia/plGp52oFo7f0kjrHj1rG1Osq45kq0WswU9Hw0i/RvQJTTd2hTlTU+ooaUBErVNWcnoB20OhUWCU0+wyClKClU9BnFfFwlQFIABrBqgG7YTVhBWZYglnJa6bjLzAtHTe0LMGA9HcOCZVDQuUZ+B+8mqONecacUIIpaJXTQqnorRX1v6L+V8TBFbFulWMg6TuaqgrcSw+uGmpZg9khempH1YEl6LsOY0XdyvBD40kvrOl9NT2rpu7XxBDtHD9YjNRqiD5iCoiohmeipHmqFQuXDdiDXlLTg2sasxYPowmhhVLT6qh5lTYYhQajoJhMTQPYlUgqIqnwCFoDFT2vIhlSdXgMus+SsWE2pOkgEIk/ekdJfF4SB5XEQSXNTUltLEnWlC0tX+pwiYdQ5ypaY1WOAcJ80stqGoSa/tvgh17MQpm+b/FikkI55psGIecmK3kPQUYjzoJjsYTgqKBAaLZzmpOc+DuvWRxUkGU0ZJhNTCamMacn5QV+KiKln5o+o7fn9Na8xQLmzlUQYTRoOTFWTrOXlyAlzsiop/T20skYRQ/5Rh3LqWM5tTCnJuU14Wrg6HMa87xVrYLCKudGdZFgA2flNPQ59TbP0S56CM1e3gBI/8UIF1BVzVWrlV6N9hGUZirPmQ0qiCKS2i29sq1ZVrM+4abSwBB3q5ei1bTICnoTqVjqUodJLaD4CqXp5qCgDjRga+5fjRHO0UReKDVGlsYop34XxBMFvapQb6Lx/LWu1XMwKLSSc3p2TkshV2Kuhrjp5kby5Era1OhRgQko6Ec9CkqWJqGhgW+gj2gxN416dIv+0yNpleQkEGhemIuJigQVQaD5SK6jT1j4BfinAMsXWD2F0uFzNJdYu8EPcRkvDDWaDTpcggGgwzrFbAvWUjXbMVcZDRPWA4aZFCSDaFi45Q0G4YpbRM/8VVk5tOKgB5XYb/AUHgOaYFJc/FvLPKWWcoNpUooe08Gz0DKfX4GFwRVXajJaaDFFWWCW+bcSQop/q3ht02rNcjAFN6qFaFcQcI16OAQAT0XL2oktCXo19fSKZvgKNhOtZNg7xI1XEJtK9nYQ4NwSYqRf1dQ3PPs0p2o5kfCl7vNvUEXKSqnQNf6tRif4twZN599abnpbG4akxaymuGPzhob/CusTy4ushCuaWxa0JEtJbNJUXhGLgGeIZUhn0bIghoAZA9uFdFdGKyLDgsacQ0FgXdMLM3q8XjMZSeVftZ0xRx+VYUFTTrYXMTH1lvpFHaL2d/q7Av1Sv5Zoqvq1Ug/DUzL1QDB+Bh7F2lP6OpszS+jfG36E+r1VX2baspl36p8MSkrJxIytu0yZTmzOQW1l6lkw6TJIb6W7MphnJKZJSlO3MYww4tScgIz+0c9EG5W1mzHTK8YEOWyQrNCvY0NUf8Vzo16bs8GpXgmbC+Y1lmEBHaZ6AvsLRgsNUEUdrBqNLNgeVb+jQYqns5wbRFN3hclC6yv8Rc+EQVljcFVrc16irNchrNVnDa9FModhe0IG0A8EAiwJ6g1Js6qBmtYtbnllZiStM7UqMhhtmWL0DFZbBq+hBifSY4kfMgjdGqykmgtzDlK11hBMAww6tSQy2GcZ1LjudcGuDSQ2zIwrjAJ6T71WX6PzunGwzAwKjAILsdWmN2aj1W9Ag2EpqYUDoQWrMGMLhyDUiawF/ykoDLGsU22HEZZpToZtlXXajMd0aGYvmYcVr8AGyef6OQ1+V02AVUGzoOYSFgMtxO6KxEqXsUhdn5Thz5K40TqxppbUav6h5+pS6frjUdFiWDEtJRsFnXoRdH1bqpGG8m6JY1vi1JbYs6WJbMF+c/DNnGQj/aP6Br3d0oi3NIRdjSUKC2eOQWNmJTGh6CCsiIVaGreWREmLcZuDh+YlHlfqx0GSwT6bm2ZBoJEuaUmytXqsoItbOHLzjin1pxgcfjmWtRat0DH0qeoWdHBLa6CjNdDRou7g8s3B5nMw8LxCa7Aa5hidzKAwMETdEv+1RNzSWLcVzAR6gpZu0NmtXnBQ2i0mCG9q9DPQe8wbjUBHz+lKbie/D/2ALTmHbY0VTf9oFIv1lp5CT6Mx6BoAagiuUjt5GB2SZC1xZgudovQ+5DKNGr2HhEIHbiWY+qJDZ2g4iXVbLX+gxVstZ6C1W5JhbY4pKuiHfocaoQntqL0dfdfREugK/BethjiYQ5vPIRTm3DFIjXmFzyBfeCHySjRLEWq+rTAU9NQC/8UcQOLOmYUgieY1j4RqNsyBtgAj0kjQ8uhoHjp4IPOaeRETXuneYPhpPNsGXacfYq+uhbrl1mIEwZdz1Xg8QmnODNZFS7PfaVaEgdFhTGlpdubhGG9l32QwNlot3WFrtFomw9poqY0tsWlHSqsjpdWRXutIoXWkljpSR12GZ9JnzG0dqyJmWowU4ibQXxmrWkjBzKiHlqdHu+o5FD89o4YCJV4DY8xZSyJ0AXmXsa6AiMtYyrMwxhrLWOJlPG4tG3+qz7B/OmK7jhirY2u94H+Y5fRreXzBampqYB610AtzbjwWc6ZHEEZSS1zRET90xA4dvarjdQ9hP2/0A3lMqQ80uB0NaodWzbnX0A20nhQZhjvHMiSupG619KaWJGhL09NiCLiRcM9YPLNiKLVghj3WadUGi4zaqv2PDF9gPFiVl2o1d8yeeKya6Y7FIb2WFSetNuLqtoJthf5ABIG55zkGV0tQWGltoV/CjEXwGkIBk04Lk7itg5CgFnSwg+Bdz3M8q+B1gwXRYBmgH3MlezEkMDVY77D+hdzPMpYIUIxYvpnRcR3zL9YLvYJa21XgOcwr/Q3ZxcIz5+lgucLLiaebh12PBWZHxTCyju0otgHZmgKPzpmRIMQy5TPC/iPzGFKeRAzNWkvda6l7LY1DC0svg/KCLMRwUFsKtI/mnR7SwRjs+AVgZtgqcxjdcxYQsDTmmKg5WHgOm2VecxvQfuZBWBxznhIE6uYwDuc8tBAWbD4qQ449HsgqtnzY9MmU4Y34IcxVUNUqagXblT7BOzH884ylFXdZBbtg0WaIstE/rfoELNNBbWHRQ+XQwBOuo/HuwOykBrsCSwIdhjDjxcv9xfzn/Bs+K7gLrI/wT8ZdQMOhPWBiZsoERaPY9GGDjC0y6PGMDSo20rWJmsOwLmnIWh5Z1oHsxbLahG5nkwcLLsPKIRGgcWyFq8WFB6uwR85Wt3aLcmV2F/oP5pecJ6dmC+TE1gq7ceqhlTI0YUq2erDZSFSWUM5WOeIiWcmB11b5kduVfkxNQ1x3ztDBeqfvdzv+HkYeib0GrhhMpXcGRaKjJtFRl7YNtdJ/CHLQ16r5MPtr7bmOS41l9xdChDQ1PEIIqxyqJeehgvgtOPgMBi4wpAWmosBUFBVb77CdS92/gs1iRMjApRzcLTL9evZ7lQGL7yr+DR4oFm7esQ2KlyhfHI48+bwVuWrkNHbw4MnpJ4KW2tTOdeS2ZjsZb4HpXuhgLRySDPEf0tLoDxYGgi/UFrQ9VzwNP6UmEVVTxxtqUgMK9sEQSMkQeyAU8DXj0eiaRwZ9h3QswIsFZEwBmVU0ulUIhNEgIMTYYLQQV8o4WoTIDY2lWplwiGq2vdnMh72B8FKG+FKGAFOGqBH9w4/AC3K1FwLvKeMoB8I91CvVIXhPGTpP3Mv7F/yPCkuzC5VXmpCnAssMg0CP1cHvit0KdAzyuuBXKimYsweVKyMWMa1f64ZHBqyRMR0GRYlqxIXQPmYq7jnehLHKIfOxMUOPwheQYggV0aSDszACRcmt5nWK31o27NW8ssOFp1OTAQKzFnhkoULQOXthuV677G5RU2m+6ae7wjsK+rAgEVSQTigQJUCYgARdQZNd0CwQ810VxDNoClpS0HyAv8BexF30gxkv2XNFEyteEGpU2J8rCr11ULBbpv8oeWDR2Uq3rWJXFkPCD1O2Q85+HPTMXE1UoRgZAwnzp+DZVt5kzo5dASFacBQY2qvgYEbGU6GGjF2+XG8ylGp4OOqDOdDTxX5ewRF3SM8i01seMBtq1V52+TJlWYI9f81b5lt2S8Ge7EbCEM3ZnYfNh7GmYVIzw74hAqEZgqsZoqsZwqtZzvtSUAMFd5HhWHqYDoKrgSmZ/fQ+SsmjotxhPIZDWQ0vSoBzBrNM4OXJ4QXdDTjxekOx5JFhLoaZgdhqhuBqxl3D/hD9w83Ck1l61Erwbo3wrAlTI6JOHF0To9Yt/u6MEMZ2AnYTanpqTb2uSXDU2LlU8R24cjVNdq2885x9XrKjat1N+LU1PHVoAKMhGprDhmamKbF7k5lXNQiU0lw3pd2jamiaGmW54k1N6d7S0NA2NHRNif+6tzWV0jer3mgHhPZo7kt6VklTWCJIRG8usQtHTyoJVZJ4Kkl8liTQywpxJPqMJGZJEqGkYStrfEY4EgDYpcBuAzYbsNdQ0qhgO6tmbxCWwZwDHvwP4jLKgoUE/LWkfpZk3ZTYZyHRVGrJVPG2lppTeO8lydmSxDH2yvTOBBYB72pQ3wbuGyQyAletjTDADOhYF/JvelBYnSsvD0F4BLT0ALf8B2sM2CwqHAIpTQ6setPyF35TzbuNJEa08K45XEEiBuM115/l0HWw8PUswQEnuXIFZVtUKtyxMWyHZuExgNUVfrArRKyHHT29plWoHbsfOdF1V2B08Dk0A617+iFBR83HhjH2i7GlXGMzjV5aU+dqxEw5YksMiSWEjewMO9kZtrLJMOT9R7WsEA6oaUTrCvvEioe2G24tGzW6k9jCpSY0ZF42mY3tQMWTuGjItmhIDDQZviXFSfKoIXnX0NA1OX4nOlrfjZLuzPQkrZoMH+lBg1pCP1QEBQqX/qZx6RD2pcfP8XJ6HPFXo40A3h8gVmtyt/+APSsVPy/4WxpVUpON8o0xkPQZGq1swOVBTwvJ9isSNFfIG4ACK7AHlluTDGYRSZArCCQYDqSZ6Yf+bpC9QPxAiqxQEpb3X5vc7JNDc0AjQyGTPr6CyUWq5Qo6F4IJFggMENIiV7xnitiYFRgwQjr14fjWmqsc6YT0LMvGGa4cAy0V8d4+AVH72o26loLXW7WQwN40HFBC0EFQQTAWYStCrMPkgkaCfoF6Ie1CP0RHQ1pk2hp9b9vFmQAwPEpYXiUblzC/ylpvr3NqAsyiUnlxYGh8wtFbGNYcCaxqK+zoDzXVDUeRS342CLU3xPsxJbM4TJQSjiL2dv5mVhtxEEzUvHMbbZ0aguXAQ4BIC9InSuo+UiGQ04KUFmS0IA1DZ2EUTKZfyskjJAxpZMoMA/7/rl7dff2KM1u/vlosZosl/X95mt0Mh/NxtjzsV/tXvOGEWGmhdh3m+B89Df+nHw276ff9sNjOlreL4aYPQKR7JjDqLYtjQE7DcYl8sz/1Qz+eAkw38Yrl4bw3lE3OPSDzAKSdSDpb9afFZjtqCLzDQkfYedsmn4DtDm/6Xe9epWDoCP4RMZv9TUhdqqHNEurhTOO6Hvpfzv1++d40bc7dwXYmNVN4B6N2m3G3OC1vZ0N/PAymeYiAs2VFr2tT6GlzMLMOIcGbgfOrSiJ8sznZBmEfl/NISNxN0c70ASE8uuTJLuWJ0+TXi+1iv+zNfHSq3RiobhKjONBAmsrjqWwKsl2MY9iPkvcbs6tqAnK7GU+H4X3QsBLjhF36yxj+rwgsJoC7xfHo8UtzaZkYSD+OixsP1DKouAg60sIiLl74HMANJDl1CYf1OGx8xmm1uMhE3OrNZtnPbhf71WG9jtacamiOhpYJkKTMicTSjvh69F6WAdLIfYsg0dsUlKQl2vsc9LDfbvb9bBtPH/gxfyn67WF4/WL0mRhm1w9hY9HLWgb0b5wQUtQFupZXMvm4vO1X520/Wy1OfTgkcqu2/XCydCyAGnmGj8Ps9P5o9ACErhKImSBHhgGMtyapTlKRhNaRWMkxLmK1hdrTlV5E4JEY1pe+2GAsOLmAkwQExGlYLF/3QzqTWFONgFjsb/w3GDmEscX2ziR9LCQVEKr9Cgl/07j+3ek88sT316+u8ny6cSdaedfnkxtqlqtZK66fv6XaR+toWQ7/bbYcSEEPq1BDFxPEK9Iy4yZUzc0U8fawCI2LupugHBdvqL3jC9qg9cVs8YbW+OJ6s3VD37KWbURFYGC7BayLPX43KDWauWj20PO3ExZDg/FEAkAhQPyVYSwMSQBdn/crWpy3G7KshuWt7QkrqEYUyTEkFneVMjXQuIQ7SHES+9HyO6zOSytF6mn5D8C+34Kneqs/W16u7XwC4IzDWqmIXAmQRqKMVQO3vmJrpIu1rEbISkWtuwKTnzdyq2Zkwg3DZmVnvpvWsgpBrzG07TSns21BAvG4ZXt64ylJqMeCkzOQxiUDV/16szcgyIKy0uwPPz7FHMbzYM3vzJu7eLicYvLYUWsk0TC0rde2Ppky1mRi+ZTXMlsd9mQdYGWZl+QXWOpAC/DdSWhTAWmekA+L2XExLHb9yWrJxi6olJz16Yza3geLUNnSssyMdHDjSapMppxUGK0kwCVUaiG+HLpfnH8COfRbGoyV/4TI2M4ka8PhD9veH5m8lQQZmReLWb8VHl8UhEs04apfbpg147nFTrxyMqQVs+rH5bA5+issb2wnkpldHYbdwnlUnVIQoqTvt5ubTaBOOlYMTTdNTWI44h1sqeeaz5Ix6t8stme2vGOVkmdWcyEEE8Mw6aGDoIe2pnnLuvQ9JOOcgutYnLSi6OrfLXseTdLV4bMz0COVOQEoHYIVZgD1tLaild4PezL5xvcjmXChByZP2nqxDKah8bzIaGjW/eJEwjAxkbpWO3hzJK/OnwEFokghwSLFPEVaE1qpNs0cWTRIm/1tP2xOnpGBrJWC80yFMYJFcjOwl7o4npxw1058zkGGbhpFSs0J6tLJ96yYxojRgkLyuqNojJak2OpjL2WC2sYnPDlnhDBLELBAeRk7TuHyCRxpvGO/HxeBAi6mDU8LjJaj6SLYRwaBo2myZCC7b4kTtF3NDqdb1rGh9Sy6V9vNbuPGjSVRJ67g3WJ43cPYp/acFrSKz7Cpxs3N3gmluYp3sJ9Yv+QB5G/tV+QTzNabfrsaw+dgAytdtbsbuXty+Gd/OCE+8HZzul0Ni7eLrX0Fy5JKDPaRNUagwTVHSQZxTWlX3Li/K9lNE00IWImrs1u5LBFacZY0KfunYwjggEOWcEGs7nR0qFTLtUqIaZg2x4VzfOdqpc4ryTzx6AULRWM7XuQJ8r2ySg7bzWphA36Z77VVMoR8+cPgBQmzbNr2izGhn6SiEuVVlqpOAxwQyghAuRZ3Akv6oDEENKU8fgpguCby4DLl8WQTqNTn4yhF4sYQvfMrkGVVcG663J7DOW5/NS3PjqR1DqvNcipkgFwEEkz1c6gwWqqw2AFPPQaLDUOyyLQq1IEAqVsGNHhjrIMaSnReAhgxFXUNzkMda5QQGDhaHhaJIdS1GHs4bEX7SHvYhWR1M+hAbjnCpZKpp8CsPPOUy0niUu8uhLukSScQCfyfjJEBdRzWP/uqZ2N4efZS4Gz9zmLbaU1hqBerv5Kp7bsXiBfyKRi121PJONHSrnj8s4TPNIZMpJUFXAieGfpggao3dLXI+T5A6YIQxnGbxDA6DgeEX8SIB/ckETFBgEe7SNhnh0YqRNowxKPWr+z7OEC0O9TA9SmhuvNuCqSiVxZSTLsmBhEtd9UXNtM5pXUCFG8gIK3eyf1JVBS9US9T0Zt2ChVbW7qFJPfRwkYG8U5ntK/WYj9qLkw+IzY7WOzJcPBElY3i5/llaLAHVltBNH8GRy704sbr30teCesr7J5yY+opQPwSxbIYxHaCu/HfwzrhC3b6JhBQ0WnEAR6F3ssV5ORhdyDGWPWeh28jYXNhencHFvuhTGj9rfU8XYGkqORNSh41aTV5iHBDVwfTKlE9WdxhfxoO1urOu2kblzCnfql0oO+U1BfskPNwPIw2zhx1SXzLL+eD2pSMbI+55dJ6GrLaLOw+rYG04s68w5BhdTyfQhCbKxcwvEE/RiBetmlM1KGCXbK5cTuyy4DEymFgVYhbfVq7LntRQ2SieFUBAE+BFxf0Fu/+0kwibBIwdpFPu2A+CGbGOUKxH9mlqLcLtk0ON7RMw8ErsE5ZGj8DG0NIJ3Ip9hX7gfepk13CQhqFcbHuzQbY7PpgzZdCmeTifojbf5U2kWqJr5/xWdlETqzVsV+eyaPaqOAH26Fj6PcpPu1i9T/2p9M2sAALZcnNO2lTwZGHU9PYdZpw50iuQY8N2f249sK87XRAbNzsfs4wJcB5q9foeb+PvGukuePYdjYJSpcoiglAvscvOpyHJRbndilsYMDEKJIRO243p3G2633/qOi83mcXABKLanQlDnYQuQm3QCobGWwuw0a9URjJbXHzZGKeEJxB38oJ6tkeu/RrxOcNUi0jWXFFON9y1rBO2tBysBTB4bAiXX3n62CzJbEJSxXfECNUMTiQlSVLvTaXktMAZO3qqItpe5Wo7TaIYRAHLCHyeJOjSAfk7WbtZspttiavOMGdP8k7OjjakYY1TgsrEEt/Rznyy8ju2s0WOy9rD0cKC67XIEVXzhvsrPY0fV40vZ72F4n+ur9dvNnQSn2BqYIUDFnOFtIWDpMPm5vbU+gpSZvIS5s7uD0sX5M4J1ZaKm5fvrpC+rSyhbIp2Pi27482uo/lr7RG8zxIR90dhnc0EOgQUfBJ7QpB46wJVYcW7hIJQjR9p6QzxVRniJ5FmZVkJxo/bekH0HT4tjRwC2tNa0Dd2ny6eKOfIOfTwU8KtS/I1SZpHpKbrBBsHBz2vcPY3akifoOBGMlqW1R0wpbLklTFeMvqGEUvD6+4zI6ytUuUOCki6sPumjynFUmunW1MMTm4y6En4UTSul++Dpqep6J66bZ0sf3OHsBiaV9ST7Ijh83gNmHXaPmGp+Vtv3r+fTZVzY4R+1jJENk9wrRNBVdhwsxlExi2K5wDZGEsHcqEQdbnPak3YpPbw7BxO0WWT3BAmt7WSqjV5k0/uE3rYACEPXiCvV3NzvvFeUbjoBwU0JeTDG/phU5No27fnEKfFsPNSop1CBLBU0C4CBV5UQhRsaW3aRhmlgFXTrKmv6m55fSAn8WM591uYYdNwTppAISdUAuopfdoeaw21r2FXOVWvZXxKPiYMaAvGlW1KKTfwTG/BgpB5O15dHOp7A+24/O4aWQj0zCvF7N35NSZntQmXTPpybEn64SnY0OEueozjJokNLNEENZkD/neCPqRaTM5MSiXtOSvzxuyJPt3R5t4BIgz1roEsh6iF6jd8k4ihqBT68PrDL9BJ6dI2a0apjPBAjlZFkoMZwJ9vEo0okIWRSkijM5S3QlhylpJGsb6VzOVp39J2sdbL0u1zv3F0WSTi8PRsrXo8YcCFRI7haAgd8YC83lqOi9ZDp1uXyq5NPVPyS0y0bT7pa0Vj4WzRpKn73ZbzS++ZuFFWLaSZrGA236xIsW3WQUgqVmC6YCzh0hyEQhNqoJuvbGbysR11OQ2uGWJhVRvS3sYnZrNzArKJom91WkWdH7h2ZADgSJToEoyrDRKmRsqz8/2F0epklCbPWxznQJQzu8ywAYanVAu0m1hDeFN+GHxNmQ5Pl6Q5ZcRbBI9y6kxyKS0vOhdicxR2zwYs0ruT+BRW3HTSQ4dMZ86zbUcwvWjZrGcpM5/hnwVPVxt8pXVJHn89GLi6UP/JuBApSaKXIXWI/KTS/323DU3B4L4492j4+a02DpTz+9HJ8iM4GjcxpdkNkUvXR0G48slF20pU/LNnjvRI0jaR5xeyz3hvKPNjoz9SN3nwk40AIdVyqlShBu0Sj0OG6xAc1CEQKgRqYY2ng6yUHzDyeZLReJmtRqwcWniIGhN5bbUIlF2ow+/WSqly6NH3twMzpPRWnC7MVZVlQ4eOaB/PZyNgxE7rYJZtT0pRk6Wrsk1yeMp3c1G8gyHA06ceAcFR0xSOWW4Dstb4gCd8632skuOOkY20kgcMruGTUxmrjEqVOIC9vbjNAImN3qGabX9gRyHMLrCpEN/Y/eFXvGpY+1BNbyxXAlPJwgxVm+jEmCSGpklYtN9W6jUEacsefDffLf9b6YNGZ9+LDOBluWBIXZmbz5FaheDpW9Eeru76M++wXDJpybOCrxejJull02oUmO5wxN2xjWObJp0/0KHD/LYCmWq2b5/ywGKxf59gOBMoAiwfqu9Gjb5lFBabUZOVBwD2yc9DyeBPVcvt2cmI03n4YIEGwfK0zzc662K1ZiBuKapxKlqJUeKaIERtXdO1KPl4IBAmzyUmSOKzhhKFvUzJUk8iDBrPoD7GTWHk6SyCdD5uD0sVrPVaRuhhON+AG2224gONYViqwGU5/c99rK2Wz7wpkwnv+9lstFGqFTL+ZA8lc+E8deEPws5PT6ZXwgWdsiFLtfS2HpixSNtSnp0Mjqnd2af9EIHkj5rUeTRsV+WPF1P1cDy9jJLDIe3iAmfDoft9cKe5ptPKH+ffAyIecMp1MzK8XZb9bz09WkHaMY6HHIc4pttxpFTV5e/wD6Yay0RP5lJ9WB4lKi3FA0GK53QC+zsxkQWxpOZVp2Ytio8Tw+ELk0yF62LsTdqUm0/V1mac71EZjINAwHOx1VIz+kRrUBuLQ7v2W0qAph4u7RWqEeOKl/xWiZykqY6AGpkqodJ93OXGLxbZLcgGX6zVzkHfqs4RpfHoPWSw23SENXiEG32EME4e04L9PYQjROqcghv0c3iQHv0Flb+XQzwBYDfbyHbAtSH4bQ+bDeHkFqdGa+qSfIZc37Ug06aaQfBNEYTKM7G0OtthV4Y21JYADdwyI5kRF6eR16YeSNjxwsjjRrrsaglIARc2sCsUrsM5RQ5WrndrKMRR62z+DyLBqVMzFZ3UUjE5LD1w6htKb3SvZ4ktjfB3mL/Y1yoDIj4TVlqgZkTpz6nsYFcu7SrQkb0g8v5cxDpJNnyFpk8ukqBlYGZyfLGpQ1XTZkClgfSsSoXSh/yV8hCVg4aZfTabDwfjzbXwkOWqbKy0BN5LiF1nu7Da2qbZWP6k4uVPRCNPvGZQl3UBQnSNrXpeHzF5c6NYRJ16eBvy7koL9wGZd2rYzP5BZQ/texu2NyRIkGxByG9hsOvRdI4eHh8MgeZ22PUMuFQFEPOWr1FnSgnKG3yZvToKqE/D4P2aR0p77JE2aREC9t5yZabI+Xxz2LK8KSi14ZOaoPNYB8D566WaVWMH9mbrwPySmIEtY24xfHSgV0xR59J9Jv9ihgvHulMmvfdzV6VogjHQ2zGsNi/Vn6KN8iZNH9a9nubXwgc5G5/JX12D81KY6KzD/CGYtKwUfQ70kk3i5s+HEDY4CnvjWecadqASWbX1Dx2W1w3KmGWxPEu+SRoMUHqudYOguqKkw83Ga92efIG5yS1v8PlVnSXHMrxIKIQ4FIm7SRE7aJ7vW6kBW3pOU8j7DMyfWNdEAFMTNihBL3mMMaKPrioQhlb2+S8z9YnW37AWptQUt5m4DxFnf4nKBUoQCdKcwIE15CEtrqiQ0jfRStKu6dXRsSmLoB32AuAwrJGNo8R4wF+FGIhtiCO29UrpYlT2VanOL5bTwT2QLswSd02smc9D2F/NUAEpuzpkhba223/m5112sopMTf8REjep85/hvxFIXmf/AUheacH3XCkaQ1GBy62x9vF6Xbo+2DQhQFR9JvVio8Bbd69jH5/3sEweRmxPJfpfrOhT+LRqCYci7dfQhnlTMSCnakwd4eL6NCS2pDighlGBt9mySp3sBqjTtsz8EkVYi2P54HIG7d9ME8hio1VerhHzuItPD20VMFycgugkozp6UHqNHs9xZjYqQfMBKnoBeYRDN2SoaLrEIRvTJYY06u4K6c0cpZt9L5WGorDER7gee+PXG09ueYCeRis9JEZnzm5gAzYwgFRlThOu1ii8NVhvXGnVv0uVcme5lLX64C9drs5hvQc7o+9bJbfs31/8tNyGpvHEj3eGaSYTxPmT0WBprOWrqWW7IDzSKp5JHb5xcVRTqZaiDDbRH8aFm/IZcMxcLJ/zN6cRakVFrdplItmpTs4TKrim/ooiv9wTlCOjQBXxsM1nWv3cCKzQDkze1teqmXjsqgqGXTBcOCDz6UMI15dnLfBa3LBfDPk/qyZM/IomHqB2mV8WxDKJscFiCzIJiu7rTc+w8y3JEgAlw/l7xlyZXwUShMxfNIiYg2O+E30m5ZO2ncuVzkN8NeaYxEhg0oEmQ1Ii2R3Ow60GSQf0uh14cY+iFIIgj5AaZvLJhDwyeUyLKvjEOMmMWrCIV4tDsq/itOCnLIVdmhXq4XNiEo2R9uJ5b7qzVJBcOG9mfh56g+Bcnvio+SghQNSWVZvYtJrNg4sEZfmisK1igpl6FbB8+pkpYGSHJg9FrTpoTESLI4jScXLcM4gda9NFOYKJ0nIuOdBtHR8MCEL0zBXrtKQPUytNsOOa5NV06UJIitE3bZIW31vIjx8kKTfh6+sxGnzoOOR+D0ajdQ5BYaePtsTZ/zcMABG+uu8GW89dACrxCZu1am8zWDPKfjTHMd/CaGOnCAzLOgMl/9NiDcmcQyb9T59LSR7M/1uvJltxgP9R5PnVT7hjTA9tYPIwUT8qhAkmH8+aFi8Td7zDOTUL29//kXq7BYNXL966QuxF75esBHnD7LAMa6wlVsBWVqpZuXLTUepg7uZSClwn9haQ64mO2hyIYkeTDJLKXMuwT2+k7p4mGKjZq7YLovpp9iinB7ywwRbvASSssWLUDJbXICS0tgF/UfqbTLPI9c74yciGJ3PS3nLeNV7B7w2K3NELpA0WYo44uzrYjMkrclaSWDwkSmOhyGOsXqpRBvfj8o/A5k6sCcOybk/Dd5hX8d5krhjYhL/M3gUz7H1Uacx6bJJQfpVm5rAqzWvl32/PB38/G3edfaqFM0TlLa0ow0bXYisS22PNcuHYa0dWI84TX1TxG/V0UTehFMhCgdKk6U9DCJPZrBCSNoNJ4gcpYrCpI8/nE8//Xx5gFhtpzOBUPVps5tC5Wn8XqGUojbhWwdQu2Dp2No1HD4+DcqbM/a8faez1XDdeMmXhhdZTGrTvhw9LnvDrnobHK9ZbW6QoUkzpnYtraEvWNKO1qmXEFCI9K/792NgpadHB1cDjJDljAZ7vzK2xNYeJ2oFZwjZwLpqsSPk+7sadUbXpx23sx1NytYFN1yp1yJh4f5a12NJ598rplEKGJ2N7tJpa862q4OjbyBl699t+7Er0tg4Rpc8essHrk49BjNsfZdusALA9wA4Mj7+SoxVJmRpuSrl2BfCGb8YEZxwzvOp4o2AnU+3MNHZC9+vN2ahq+JDwuFmwph0HWV7b8ZeqyUOPrjaMEWMI+Ngu+25TKZekeEudpq1okDYxw7dwnSXCZSH61m/I/kc7An4QrqUILvDfgPZbktfuFzC9PhqhEnYsHBTL7SPTfrFzf5gwqCMyVxqmYBxRzA9PpeHF7Tj5oT6fkPf72M+mwv8bsoO26k0oLlbT8IIIPavCsLtFgbRWqf6OYTZ+XCwTFrqy8NwPHDJYr8QuLfPU0jTw1maHOM/nzaWbbiWjRrjQkSQFEI9Cm0seS2rpaFmyC8kU9S9G+qcqadW0gNgBjT02x4JKViup8W1U5Ht9MSuVttorCtbGTrhGLJwSFRzCf7htCFtcBqF9SBUumbsGEoBj7iUiBP+Ly0TtIGgB726J2MxhHKySgPLTKxUFGpIhc03hxFzoUUeaKErxnqYucgu78mx9qv8jUHr2HPJY1C/XxohGL4i9XM0dTJQ+gxVksTJ9PDc3yeYorOJ9l28joNDmx6LlGKDaMGPu5FPC++9zCDVKKkquwbxOf+jiu15cjuXmNYeRVZnQ4V67oW7bibMmPTRXlxbvQ0F8OPAPAHYDFYJqkYT1V7KQzZJHXBXbjqEDaNiGuMNtH4NDkinr1FRlcA6rybKRoKcpHYUBs0re5Y2kSc3S7U/ZmkL7cQkhyWI2Cu+HJk3vuBOOP2v496KrAmbuxAl/l9HJEId3u55vKx3GPC+sLJC2MSqKSR+++tb4v/D636foLRJknPV0WiGtuQDwjNYEK+9Hzdm8Re17FsDcVjqM/m84jwRnndeokCCurlxXpTOWizk5zNluvoz+/QEs0OZmpNpR5G7pPt8glTdy3AzHANMduHhjNCbUnY7wYMWkqQxWHoRuC7yn1/w0mQUcrsvneWxEDSg/9Gboniph6q5PGwMW0G07U8k0azKKAp7djVLrBkTTcuyzMaECq92U1nF9DjYJjCCNmhzVbcq4ucD6eTt4uS7rs1E5h5RHxfL1wuuQcJXrPUhpBP7wdWURc3c2fSmRLKZLat0f6Rxxm/Cq6RpdJUNUwJjDO3sTGUcJDBT5jOymKsJyoCdtd4XTf+wAmQfXQPCp27yJuZKAv21XybV1PUFDZLhaxBi8UflydQC5nRYHkLfR8uMWuz7Wd0zs1WKLZjJYtoWHfolqhEuRi+QkuvYdCYTk71A/h6u4vslwFx6AQHUzq5HLlriw2Z87TI0vUN11cT9ZsActttrYn0kYun4SrRSUn02ktTX9yopdrEpT85RLi6B/nq4jiDdcxBORFdVEBxM2G4DrPcLfnAknuz4VFEnJgqAr/v32uw/DwvfQusuBFUu7NoWhSRsxt4kia8Xbw7Yu7WCM88mapwxbNDp6IHnI3C024Ndht5l3shD5shnG3ULx7MY9iwOXrJzoJSk5p+cYi7dBtxcpKMVv7xVJWKjzqYtOU8IOnns325w1u6nombj+/Gm3xt/2j9tpRkxV0czUxiNpX+j2JThmIuTqOBvFsMGplXojeUi758Wi+vRXBKCRWP1cetqnpYyilN0VwIqK6ZfxRwTGRjtpIHhMG6dFN5lCMVFgPgenuR6ChdZTO3EhoNFgKlxc5jnaun2iUaDAp33m1/O9vRKOATZBIS9R9WtCFTLg319jZpfaTDLlBlOAepKx4XoCQvBEo2QrxrjpNwisWV4/+Fvh30cKWiSvDIQ69IvtpTkGEaXOmkiaWz3RL8lI2uxGMVlnpXSfKrE4kCdFeIc6gxkX+o1E+kEjlr7gSEgu/B4e7mR15z0llzQs2UcJIg6OcEXHlZZitG3cI1h9CKX1qBJVWZ/eaGrNu+tlvBORCVte7sYdudjaCI6vZjPY3NP0489n7kKu5KlySE62BOEeFquiiTSaS0aRoTSc1LsmGyDggsqoF8UqH2T1S35DjI9F8QKtrVyV206FlYebCzmefiuUpDWHKZyG5xZM3Efs43/+HVD9Y6i269KL6pxF2v1x0VUbquZu3uwu3B015vlLeSAy3XwllrCUOvNO5QhTso4+EfE/fqQ5I31yO/G1Q767AQ5fSTEu/B4wPqk3PIwr7HQibtVNERrXBuwtaYLCphm+pQ3KjOVIvFuYY6Sn4NiEsl27vpkroc0GZk3pimQWNFOxfok3KtoERV4Lg+vh15LBWXWJz+LKjrNSwjxeLsF1TWX8ghBXKLQq7LM1DrK1xB9E73k3WxxQ/rGL+XM0zahpogeRlLQnnf+UYuUPO31Oz81P08atN3sZodBsSVoc3UlELnOWRIFIXIkHeuWD72f61jGD7ZeuRkf6wWq1+SeSvD5lHt8ezObqrSXrhh74f1k1SEue15IoBdX19J1PV5aW+u23x5574vm+hyu+NS9wA6BOp0fljbLa2eQlDHC3vpq21G06QxbQk/R+1XTMuHBh2HQvpQTcf4EVEIHFpb1DDjsA3N3MwFCJiLvj7wItlrpzU6bBexWddSZ9cBp8qfoUhrs0xfal0zC2fDZX36ayKfOf4b8RaeJfPIXnCZCKSlTCimtl8rHTqJDwpzUsTwkh3lKrW3quN6ELbiD+jtjWHEnFWAokKAuEDK3BFi137ikw4hjx8NsSbYghye1w7YJc4nTA2Obd7PVAV4hs0aok4WbLIjcK4CbAIQV+k6os9iYbewiNl22rja0V0MHCSu2/EyhLjmPUStVrplaZzJcJnyl7WTaDC6LKVGKNQvJo5bo1BmOROTxo5fbDddSN1nPUesTEbzlMso7ll/eStvajBilfXIRxNVAJFCWeqKg3MBpO+KO2bAokBuu9EgrcIeljhK67qeijAj7/UAWmzZv7UNZVWXJU1ONaxHqLtTk8XathW3OuDJ+eLU5UZubKRwDZW73KJphV73XS6KShhAaPHh7kXNJnuB5K75LfpyRa2lu4GDMyto4JOE6/D4PYTCkzKpiahu/LiTSxOZymCyVcdv+hDoKh7XW3SE3k9mC7Ruc1PAxGy4Jvt4e3urTM5WrnhcpbtCy9bE0ThzTT7D9ZpYcAFLH29tJgFR5W2EaU0C0jsMPPsyTQ2MI5aJDtKDrEKk4VJ+/RwRcVW3x2pkm0xKMTxvZQuTuDLKPS/fmLVC91VWgCJEqDaCMocS9NyTDtz0OqilHzqsWkInjqZwOcfgLqXk7cn68aVOt9fWfnW9pj4oewHfsbLzbmUxeD79aKQVBrgjAMQSlZycAwhaEOsJmVTqf/+qm9hMIhPjtS/mR9OvRVjBTxJ1cmwHECE/pRFe3LtJDjz6pV7jGQsSZebPARajeuPobc25WBGZ1jdfRskZVD25iKptSiTqgKqnSoYpUa6hmmGN6TFpbyVQ0k8TmhGKEyEXEQdcoMplrfoGMTlA6GrXbHVZuSWp+aNNEP0NvTpq/iNodWvVZopQWhKI3hy3TsVK5oaWA8jPvwlWX15fIubSkLd3hJrAUWDYBWhvI8mI51T5RKjSsMvLQaVX0gblk6MnTaOLi6IZcXwc2IX4k6QocLndSV2YmK5zzt6KxU2ZZYozurL3YqoB3m8JW5pYbUOfVxNFOkGonM7THdtb6S8tLAmQC0UDZNikDjgcZgsWHcHKMnxSj7o3iHNdImWhN4raWVF3Y1iY8RZvc6kbuGSeEauvb82waTtkK6K/ZduldKYQ0ezRCrJTBbkTDbuUVkkmUIVF7kwVaU8WxVVcoNSHxqueogfdQ3EGR4V6dNqVMq3HsVv5qIDaqQ9S678NrywBQkwubK7bSCJEaxvYdSqoliM21lzzmetJxqbYCN+pG9PtZU1d2eGQNp+maF9G9MeWyvDkyZUYFsbRbyWNY810W1VWe0JKkHPcTM6s27JJWHVGuen+abJdQ2mq3CtwGRZ0ZbyB5g2iEu8lKE+d3vbq8Xjif0jZKmFYC+YV9gzT6T+JBxfNxgQ/9ZaWVkANOtLvDvn8/U6s4pG+4enBUW2+375Flv5w8jS6cHUVO6xuXLF+UnuMk0dmC0AF1PUUd7PmXNielkalhUfXBs0uhfCyRH86n68M7e0uLe7qwBMbJAj3YVitCUnv0Wp9xDrIwi4n68LtTVVcs9wcVi/S4QMg431vBtl85BqjA73l4PdE+XIr7lTvWmlfRkBMtizIl7e3ZIIsR0tmkWh+4CjkusazpXJg/QORppq0B+NVeFbGq2RKNx4EGbuKyrfTSWlT6oAl6uznd4tiUO6PkNlcjgLkIR3u+7iKclFlAm9yA5Oy9PLzPaX/eXSuvXedCuBh0mezZHty1WUGBCDakwqk8rJH7vRzeH0/eGam8mdiWALnhV3u9jIdIxSMQwekxHbjssNSitmAXhYvGq2JmquimDskh3NyEMsgUGTNLpnFVASqRMBQozUQsPqSOMzxcwYyQcaGb3k/X5hDubk8RSWGOIq2+dKQ28ZFecwlDdL4hkuzHxXt1IySXRHaFZZjbuolgrQGZba2jc0Vgq3R8LeckIODqozHG+T7TicZpmN1fsaBsXqeV9A3KXNhs7rl2PUrj1QZDi+Jo62LlWggVSPcIqFfRdVDHlV9+P3JbQ2pjYVyGeJUxaD1bMc6AFmXJUf68CRFGdxrS3NiB8/jZKjNVbcr3rqJ05u6nKGNIUiM5MwFEUhU04UVE7hW5cc0RNpuOdt/M3ULm95U9O+zrVSEo3Czwuywk2B77YUOuvLvNIHA+VOZI3OMBRxnYoHrvrzhVQjoMDB9vduoug0E4vhMNPpEKKXmKvhXJ/YPYU+Ubjlt1sVIwTQMnqXe2rmdkuhwP283yvVD8unZXUUai5TC42/I475bL6tauQtRcoL81dK2Oq2cS2UrZxQtSjGv74E4+xqEAOq1UUeYTlVSZ1GYEINAeAjt96QQzTVWmWJya6Ffr3iKabCILlMnP2Owm3mS9571BGeDCcJ5hZnLhBoVVMVlVrriYYIoAx1oi2FDxwFnxDFqVYu5Xy1UILEXc9YKTu9Q4tFZ4SYTsf/HRSu+wsHrBxNUxCndCBq3jLTXa8kuIcuudTVI81rqAWBjbYMQWhW/9675dAoR6nTHcssisNmgy9i/A28Yr0VMlcOz4BfEbxbuZjdcLfYSx4ZaErhoinIVkYt6vuV7sX6dvqaoLQE66wFHyYFnX1maYQFx8k7xAVmd1Cqk3p26fXegOgZTzYbMIQfKw8TlyzonHCb5gtPOJc1gMgw+33i5uxpCf5DVoNoy0vWsxnWJwvsCqTlDrd3CKosrkantCZnMd3PcEg2rUBPVrYlP72O7CFGKu9ehY+mJ6adrqFNa+jxd2Z66qTGqgAX843faD1h7ePs0YaRHx3exin/crnz3benoQWCba3Uv1+MLGmCbomaXD1uTtBDkbiyqEf7L16b254SKYeXAfugfENqlnO3pyq7v0PvUibc16qAmQEk1OWJmnWPB8WtAfbw/7/sL6ySbGnbxnF9JW0oDpm26S/tJb5pMoDgHsVzMfHen0OefVdpNwc+2DhTX2PpViCrRVpzsUvQvepW0c+t3mxMd1iWdVLOY89FbJ6lKpc2WeNwLcmQRht6S7ImIEiQonjHIbcElbqXLzqV+xCGtyndRXSCjHUpH6u8BR4278eXlsC2Gl4y4rC3cXBYr1+OJCjx5C3axFs9g24IpYF5ooz3PohngjXpAHrJLZpxGz3UYHDb3VDGD6plG6hbbR5eIF015nhm65lNNq8T6ACFdzJbmkdkMnNxlPOV+nHmL0QlLSPLg2MQ06HY8zXIbo+NnVQygSQn0Z0eY4vlclMT39xBc6pRBc1auvDAlEeWXqviZ91qDVZlAHPH3532pQPgEy4UQ1cyoYW4M4qtFj6NX6tIDKAWIn62gucv8bsyHur1xujlvngJSmmHAtj0IKnR1XYwKfi+iDkSS8dbh3nlJVWFuivIRTHoWvpapiIoeBkOb2UzYHzSHuVegqEO9VcQAKyP3rmf8axU9c87KYIJZN1Rqhurx6BuOPocXNJ3Bqs3YMvZgyT3dFQ/pgnjLrycxFyHaxYZmqwwi+c8onn54FpW+TzKOjvuhvPI9HVWvBxsbVWNQT+d9AbpZ2N9mfo1okhoUHsa0PQal16Cr2ZynivH3NTmBkTE2lsR+PXjkq5U4V1popJ0hnS2Lu9TrpQR3Hd2OEP7wWNRdRw8zdxxA1La1MriAoycJy6+DEUGeK4rXp6EYQoXFzSSL4AtU7QfasYI1wvuy7CGP+tJSm+rKgIUwCc2h7IOu3ic+qeNTelaM+qktqw/mYZJxVTE0okuaj1oOqyhC9S13XNJ+EqcpHgWCzjZSY1OIOe+h6+lVpe4+HhNvYfWQqsOvJkjI+brQ7dl4ryW+qklhqCvLZzwLnF4Hs/OiMHtvQ+ZSX5pB8XgKO6sp3fjpT7IXr98VITs22oh8lDYZVGK5h7zNP17II9Xtr4fNJuKg81GmE7CIiFeiXUbgg1ttUcc3LGpm1Bz3+owlKx4ydzp++kUffxbyx3TLyLefMFrJf8xTIlfO41Nrt4fBakNmpYHQZv9408wHRPJ8iTmVhKVy6zADO8NuQJrUuXQRsJc3r5fr5y7K+RMvb8v0QOZuFLDwM5ueFgN5ksrXQ+8CVUYpUXl6s4zgF1VRTDCOxys7MRC2s1MKbxfbcS9q+E0XBRTO9SfvGwTxPrBnG6STGYWKTtP/ssNmbwUxisscCQl0QRugSJ0J309vrCYB0sGhtqiUt1PRU5PrQoG/OlUkxH0eqwmORMadxok9GS/7E6e1c3CYO/umIQSlNt0KqNMwwBtW4imCppvFg0UDk0wMRH+f0g3KlNJe3/eLN+7c9LknTrwHczmmtK3oXmSCvZWwgT2p9U4kwLLcHZGO/x5aPc3FrV1Q+S0wS5FsqG9ONYG1VYD6X6GFR6VM5/rpsk8whTa/Oa9ojpVxZIQwSa5Ocd00r6RlhzqbfzE6UX5s92/5s9Lz1VK1y9zkBLMueAwXKr7BsNfkyE1OeLVdvd8cwqqxu1CtfBg1smXpqc/CortcNFKcaFN4oqIqUHNco4lX0vsEdRvXVgbhON/s340lS0LUkZ3BWaVxYa9UpaIMqJS217Vc3LiPDnkXyWF4Wg1sslWcWW8VJdi+EpmutFNXV9jAcZklyl+/+ZOrG6uxZnOA6ZaL8Mrcjq/CPGNlosBqSru5oCZ53zwxTzbGEVCZNgNOBqkRnH7WnUKT7eHK1fyxH5BM3smqc2k8KqWUp7ahxwXHklRukaIQSUpe0D7KIGFbYJMdagGnd46vJtrjYRA8Rt/BC3ICPPyHohk5yVDnqV3qDA6GkvEZvG7bokoq5EijwNGobc0iBh9nA5YjdkV/R/d8fVovAxqnrS8R7l7WkF8uYJInUUTUCAh6Wx2RRTp1DBjlngwkB2JJEKXx5Eh9VBCHJu1xK0fq2maqOYmCnSzDYnbhSTQLai6tE19XdyNxK6NXqwmtrlL6QX2sV00ASeh/ppU7YKhBQgkabS7ICCU/7JCzUlBOl+xQCKY2HbWqUZymXmqQ8+QWt/AINoU5xTfwg3NNd8G5tBuD5GvuzrpC2v6coikzeLJ1d2t0SzpgBp3MI9qM/w1wsUbgymAFqwyUyh7tqWooZiEoF9cgLRNVSneXRBxrDXXI5jeHyvRGExzqRxuqyL1KHQXAmCZZKZp8MnYi1SvADLqBQXbRVU32jUQxjGENHXTKAY2ibfSClu5pzD3NRjOjKDGzD0XomnwZlsoQVMIUcWUsqnR75p6IAIUe537zp9e0ycapBbi/IrFLgTRqCFrVc5AbOQjllzRthi+pndsJUbNJcYhNaI93cbmRliVnLh3q1x5ru+3StPoglDLmMDBisddUKLqHtjRQeqhSqQQAWKWNxLUOmScu/m17+w3Ecl9tnQ9m5uMs0jGZDw9b+TPZuBeazSQUzOauAyywnwz7i4N7Uzk/Sr3G7UIZj6DHmc1ePJOElc7dXwKk6oS4XtdVITz+sUPrVM4HUBapivl6MUOMe4eYvwLmiqT6yeQnytBiilma5jNNHLkJhgkOkuUQZhfs1QjnKnfxwzafm2JXvHIoiZSQzGxfnxoLO7EYIvq4qy7iF/jVZae7CKz/voxU5IkUnTkVX2HiM/HadY7VDTjRHhSM9JGpyd8Nb6DPZnKJM0LPajoz4t7qwEhVAiIGKFpC6E47XCJ9WDDbXq2mcn9FyMlVfPXM1mz+LSgOvQj1OAnHVSM4iCW/88DMbSqUQIh/jzWY4wRunaT73Yqi6lloZwnxPqCmn+5ai5OC4tDDfklF9ezhzLn8QLM3njfVv4zdupdQaKfmbKCfzE7L2OXoxytw8iyIWP28X0cvm07DpzAbRANco0tXqhXGCwlS+mAeU0kLyl0DC0wRVdaGRWplK6QR5cQmxfjfeelEEvdMkI7ztwGgY6guTdWHfcaozPuIn2CLE/QRjuC1LNeS6Pnq8aXkJOLmZW7TPIEmNr7DVFcKqC6j1OxTRSsd/YtrEbcusvkjMJ/aS7I+J6dI7hNKmYia3iffZeIsutcommMJu2MjbPBMvcihpl6e4BFJOiLwVlaF0Vgp8yXZPLc+sDv/LuxR5dgljQizCXkMud/AlkfJCZhDErFXIWox0T7T0RUHnUp54HYeciF1O6CFvTIRY1YQymszDzrJL9En4Y0JYvCQwkcncMYyHY+oiTfA8vJ0XLytjF0tm8UQ/XmKZiiN8MoFYDuaEYzZJf4YUP7lE5s4eS2hScpXZKyf2slOQQnY/16AXZM+Ki+7knYubyH6dPwNLTu9VzwCmsmU7ERceq5N2lESdcdJGS5wrm1cXie1J5RchkN/DQ5745Pq8XyECyRZAkMpU2/AiVMV84l0EMcmoYi6qKG9OSEYVclGl8xsesTQGEwidvvrCZX2SU1HbKdLTOJHumcvDJGVSTjWESaPUn6q9sE7k5MtniOXUy+wZzHTynhjXcNCpUFdxESUctptfmBeNUkmbQs7m5ZddSNd6Zlymcjazy+0UUzaLy9PmagY+f3KMYYG5LaYXTrChlhtkOLOSIH65To695iLQZyw/cWuSdiodsSknUZyMuDhuhFTEibl6NluQN3UFoJwuONEhTXyJl+SFAkH1YqU6lUyXTVMnB1a7aVopACSvHZt6J2TelRMIlXonCGb5FeTOipl33RS1kHk3v0R7IfVuQn9f9pEmGnZSNYGOqD8erpB64qjt8TR52lhmC53CJmSwTchZldW0WUJIKAdgkDKbJqZyuzyNi8lUJa4YMgEazvso31w0NVVek3V/5KymFKYyfWB4TlhlE7DxxqXaSJk28ymYlGnTXSYGG4hpNpMvuZxnM7H0LyXadC9AiIk2MvMhOSXNTZnoz/6g9th8eSH34LA8iskoE+x16LnA79aTLmpP08tGKYpuGhVXsKiM35Al7+L0iTR7Qh5XPagqE0JOhJg/D0wO+Wdy6WIPqDMoxASKuTiG2ksX8xomOmf38eVt/AkBovfTL27Ezy8hye0YpH34CbltNuJxUk3chm/rtNSIh4NrJG/fS2kKIi7wYBS4LoXk31O4+a/XSDvRLT/uJm39T0g8bI8rXTa1KT+hNxxQ2lXPZJcsXfGy+6o31sV9dbkfqBcqzam7ebcQMdJ8NhMX/DFmu2D1Le1yT3RGbQiLe9YTYyttBU/Ixuc2duV5sLud0mbn1Jv8o//jz0FQXvjFli1fW8epgcvXfXQWf/o951Hahp2akrhwx0Vnn7dhvd3Ria1YuW0RbnzJC0/D5uiPsulMSjy4pEYdirJlxlwOWqS2huvZ9fZwHUqgMi0CNqxdqR8sk6BAkLaHhBatZ7eL8fZ0OC0iu0bKaRn46hd95RtXNzB7zfGFa4gbehxlShsU1m2LU8uG3WxxTY4MSoKu9T3rRhqHXqygKQicjhFv9OYJIbNHpJX1kwWdNxxO+qaps77nl8sgthOXUB7Htd8S/VxBbIw7gY4vNQ/vND++3ZF2T4rMVS5tPrwT5ZcN0iJJUGw3B64em1SwjfM4+LDsfjyoOHlQ5lVFfKizOdLsszxEkZBQp//QttEysin8k0f5FIRYb3AhLm5Pxy7aSSi219oKhOVz4FGxlYdL714VYJ6t6UF5KPMYqzc0Nu/60b9NTnwPWB2peTO9tWKpu4Z4pMqn6Gmy+NZFH8ImQFTJ25QxDaqXpoWvg2qnEDa2arNDJdpV5wfHNRUnRPjQv6HR1E0fF2p9uuIo7HRlAuSsCoTHJXkrU662xEHW0keth+AomldxskivvwP1bnMzLBJqYsYmHiaf2EvwjO4Ki4QUKV+VEUpy9rBYeTg/8zBOswLK77SjrZJEvmFQ1S2JI7aqHIu7y7uU/RqCmGLePbnROBy63juMqdLdxiB1MA27nYtVekV16XKAuxhp6/fKKCGMPQzBDQRl6V2AnYd078aVK2TqiNPEqXGx7lmbrt4bUWSvbivdpQXdJIj35m251FxZ9lBN1Ty4uwCY133P5w11tSbvLVWmyrX53Rj5tkSuWm+vJPaEMHtYZbi8GTLMblaDuVNavaOduu+ZAW/4HWZoFSKzd2BE96YoxGZE9Yrl7U0IKFtVPTiLAJwqRgJz6VS+q81dJOTbba/r4m72bxdscauOl9rpElu1JfJxYw8Dez2XViEQqJejrm/gwyx2vEpz3UZcp51ApG+Xr0ltLOEu22KtEPvqTtc2ARwOKGDjtcnsX8Haibp+PRDxeHqNAOutXxW4smnLeZeAzqjAeT6uhwPfIxDW/NWlsFOJwsjta13AU+/Xjm6GyonbgQ2OmtgfVX2rw02IEhJ5DYokfsAHz71FJULuVEXSGwFWTcO8AlpqFNrqiq+0yQWEvm47KcR7qYXLBWH5OulttDjnKsE8S+j5Jb7xm88nDuooeg7M+yOsbntu9X3ebQLYveYwyZvNyqsS3Uyc41IQlTJBIgPEL2pVWoe6sWIsvJhN05OtYpP0vBcIt+wowECmxGFvkmZf0qQwzfYFiPF2No6b5JIGfcV6l1aVGu0ds6fFu5m+Xk5xl7sHsXkGgqPdniy/iHTlclax4BROmgMxrgaBg90pvvQdJ9JhNHrS5HCaUS0jDsNxFtb9VpiOD9BUIggnMX1GLm3WH/1aS4BTVbbpLRoqk4FPWuTJi2CsaksmGOissxnknQSCLg9UYFba68xaEQD/W12/ZEy+0hZuL5KpWZGN997ce+wuZVBDV7ib3hNGxZWUPHS6wEfE3HNJBPKFNSSgyUuBDl0edpIHl0ztCoGh/TIaCHUTBO9PJy/iFPBYc2TKGSrT9HmNUC3iMpGR2JRapRDEA6GsUc5WIVGrqw+90zJ+z2sZNqIm9QohA2+I3ZmHWgKMtAz6yMoqFcNEGkZxpLr8OuRIXsnJsqSpYxsjtEsKvcGKF7VtrFzWi+Vmuzm952rpttdlZy+2yBL9ZSHBhCuIYO8D0ffaZLr1zazcBsOSd5Dt1/MFNJhDwfxL+j5tkQlJ95Y+7MHU/caO/DDOFqNKSPQ6XQh3WRMGfYWlHxnipc0BTxFk5fsWYlnJoTNNih2UVBPVtmZ9+vzztdl9CbpeWUgydZsdUt38W6ny1urH5AV6jZrdV1+GFpIM1fRDz9ex2OBbdAFWJ7ogtPD6d+YyHq9lwnkfRU2ryF7IVU0cQ2ZKHPlAgHQbzoNQNM6Q88QNCUBkpc04nj0123kuTURprvR7l05WlgYYCaDv6UtEUmlCO8klbQARN5CvFWsXdSi2knhiRxO1MvXSdKFeNV8qEadJL/O0qM3+zQw3Y4Ras3B3dBUyTqAvGomlNPmKMzZCm7mdqGXqUPqocOoGqys1itA5X2pbg/2MwN7KSvuqKrgaLMLwIaPItClEblcoXadVglXSYOyXGzl+mzWT5O4yYycaREtzf2DP5/3hHGknWrB1qvsUOYfxrxfDsMH1OMnsyAvhcK1ttJBHlZNVi6sYVYVYNPrGY9HaLdTU1lKlKfR+YojgtNHUKlGIEXvZnufc6uJ9maASFMLvtn1BnkrTw9s9F1i50Y5NMIGiaynOdZ5xQaQy8WD5ykXkFUZ6sJq4Mk1DELkbT8fQsBKOhYIcJ4Ph7Jrbprw+i9Om7u5BxHzkMgZBu8xR2lJYHxHQu3hJwbICmwJV/hzO32DKpqX+cT1bDYejrbQ8RqKpEwcPUWs+Ueg1L5866GsA9gIkdZGNsa7tDVFpl2QrJSvVteKZRC8qJVkS2YLm60BO6oiR2iHLEshJtGZVVIurGWXpcKHknn+JpnZeWijVhlzGKqZXls3bW35NZMGjnkGii4+Yc3f5s29ligYa0w/65lCfulYHVyN/1FRX71d+Yqi/ajrJQrBRX/jKb5wsNmHfXAzowfLnmo4jMUzsYGS5+KKeN89X/bR0zbImre6goGeoCd7Aw6VJzkAscl3jah7fvebjnBMccFx2JUBOp4mAS8VWaCEiVL2ak7oQxhNsKjZfy5h+r3ARpEvPJXuQxfb0XrnqkcGVqRvEL8Hg5IyCndmI7fMCXKNga4gDEd4pW1ZmVue46rKM6HezHYIHa96h8cI0rb68rhLkDYE4TmVyxnxbvFAx9HgEDodpjmtKsSekz6/3r03Kx+q0dQNQ2zB3I8Fu2TY3d/Z4kLZNt/ICjN2o99/TSoIBMcFQWTVe5CgSVNQH1BgTQ+FFJp+/srCVy2gPMbLrrUCoYMUBf08JZzaPoBJBXJxsGHBj/S55GRePEFq48tSDb4PQQsVdgAkjnFZOCIX+TYuMjTo2WcBo+sYCpMwHZo7obZEByOVY4/BmXtkoTZliIBLREZ1RbfteWuVedBKKS7zEWymqEC/fSyY0j/ift2yksc7NXQWSxeNB4z1IJ32K+gIs3lSs7CU6WSvA9uNsv9iF0zSXjCNFyxvvdhCK6aD6eTyvIdpJJYz+DBnNKgUE3Z5+1Hdt6xS19CaHspkJnvLppPXzdrF5g4DGbifYB8l0atMj8lZdKXwRsNkvySMao2CrUlMiQFd14fBA9JJKMtlW78x+QnphZGXDjzAuYhiWm7Lb5EZKQaDjTrjd3gv4sZRPGGx8/SwqT1A957GM563bsc+c2onGjsTMYrkUmayYsx7o5qGkRigVFoHgvKCCVcfXP2URwhdlRgvwbch5Fm288RE3/ypxyYdy5lLQbMUixLhYH/MunDmDiSWRsraz+VxbM/klUBgE6Ww0P0+6rHB+XF41r+Ot8ELuD8uIqGGFMWynEcnmLCYC2f11OLY7QeK3U+v2oI9RcoKWX313MutvPK6Da12zDPo6KtZP9s01tZkvUeWdnvlEbiPHG7c9jqBq0tzFw1LS1Q5CD84BwY76aBpQ3UQxOg3ytoIMcSFsBCni+K57xwBZ+vAz18tSRdITq4Zzv3IV8c5EaJA4tjIGsckZy8TxcrVKnYtEiNZd7tM8i0k6afZi8sQq9NC6o37XciFFKEU4rWBxgpPp4fp3G5OAHCTRZWy0ZBMobSHjMM5NNJJFkmnINviW+IgDcokwKiRiHTB+nhjpiLjV/vo8IkV5fME62KmTTif78FwbduUU5cyrpeIgmQQ5DDeLvS4uYMO1rkGl1KAA458F9YCVBPTurV7178L8PnUxUDSBx+Hw7n1Q5Q+IuZYEddodBTAbIJZW6rkijdl9bi+cqmRAwHtzm2GZrA3eqVMMF+xqZ9KSH5KEGZctmVb5Z/GgcpWWqoCa78uZNYv7giXgjTpzugrXnick0tapxE+VXiwlZ7ZinwSU3et8HiomgVaCDXOSbqN/FmMvBEDkygCyKZ9Jlx+xVg8nnes8iAo3q7TklxUhQhfEc0m8AKmLcbNa0EcsoRaD3ufdLGfRnbrV1Bm3QLjNTgd1YFplU9fujqbITlSpcbPlcBhHHROJwmPSOOy4QApSQogYR81yVfi5krZ7Per8Z8hX0cMzJbqqSfL46cXE09Nk+kxdHFGFQR9L64Ixz0K8evput8jxCQcbYz1z4HsKZjj8ve9DcmGWDyYh0yOTpMnB1n427Krstlw++8AAHSa+jV9QC8LHkZtt0uBoVj7dfr2T4K0efXtYKPaRF4q0TSM7bdZmJcSmToejrXZpZfPyFzBDru86QVPKAHS+jvY2rHhuOL0zsiTeLtiMf/vqSi+okjeNq7C2KMjMOaIxoG857BA1HNSByH9rugndk7ZABQ9kiHBHHkNM9966fIYmThPmKpliQjwHDKKYznsn042WJUbPG1eHM4sBq+UGT92Y0ch4byPOuXvv9jX4ge66yDjb5j3W5saL4Tp6lSGf0r/xKVUoPhMymTVlFOx9IYjzS8cQINlchl67Ao64yqXhdk7uezMtXXJ/6BgZMnhoNbdZgSmxPRpqn6pc4DybIE3HxKKy5iJsXA6bY4xj+3CqWe5udh9Csj1LMq8d5s1i2Cz2QZdamGVZ8pawarLHvnWR1t4G/bu9xOuVxOvn/cYxmnKUoetLkVDis2cxPtsobceVZWO+GVUFOrjjOjCiNh1CWXvKS2+vHsRFNqGtQKpKSPEOnrX53dEkXnyR2mUUSYve5MS4+ECe3pjpqJOjLNXEBiQgOuHcf0MjR+I8ancJgwfggHQ3ARnV+YAAwcGCSCL4CN4L3277CJWwDmPeHa9xvsGQdjZBqQxl5alHYup43LKh52YtT7O8QLohS3QMCEu+pyfa7wMpKUYs12s77kU2Ne79Vh+w973Gyp4GS6hVnc7TyepEdVdQJtB5hwR15fBRQ3PlXWYcAe/mEnazCl6jTnqIlD6PnWzj05OSJ5gWOt84MjRT9/i0HpMH61bXeXqXKMhDeRQC6sixPB1HJR2RnqF2F8fojHe6/eCXpv6fOBg+3mz0LxawmFqbbBQhRnveQpmGzNCFydwMj3OAOFnvphx7QZNRRsTDeb9XN16YsvIOkgmsShCJtMAZR6KvZFqcgLgOm66ti7jx1uz0SLMk58NReltoGpGLZUxPJyH+z/wx76aEDyqKm+eqMjocnYwkCNcdH3ej3fNx9MokD2Wgvso5OpCqDAy++DiKaL/bcUnQ00wXGXZnzaNO/v3q1dcf//j08OHVX74//bj/f/8fylTO8fleAQA=</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+/* =====================================================================
+   DATA: one entry per module. Edit freely.
+   featureCount drives the size of the country.
+   Application names were checked against the R23 and R25 knowledge
+   databases of this repository (temenos_knowledge.db).
+   ===================================================================== */
+const MODULES = [
+  { prefix: "ST", name: "Static / System Tables", category: "Core", featureCount: 60,
+    description: "The reference data that every other module stands on: customers, companies, currencies and categories. When a module needs to know who, where or in which currency, it asks ST.",
+    applications: [
+      ["CUSTOMER", "The master record of every customer: names, addresses, sector, residence and KYC details."],
+      ["COMPANY", "Defines each bank entity and its settings in a multi-company setup."],
+      ["CURRENCY", "Currency codes, exchange rates, rounding and market rules."],
+      ["CATEGORY", "Category codes that classify accounts and profit and loss lines."],
+      ["DEPT.ACCT.OFFICER", "Departments and the account officers who own customer relationships."],
+      ["CUSTOMER.RELATIONSHIP", "Links between customers, such as spouse, guarantor or parent company."],
+    ],
+    keyFeatures: ["Customer master", "Multi-company", "Currency and rates", "Category codes", "Account officers", "Customer relationships"],
+    relatedModules: ["EB", "AC", "AA", "CR", "DE"],
+    typicalFlow: [
+      "A new customer is created in ST with sector, residence and account officer",
+      "EB checks the input against the screen's rules and audits it",
+      "AC opens the customer's first account",
+      "DE sends a welcome advice to the customer",
+    ] },
+  { prefix: "EB", name: "Enterprise Banking Core", category: "Core", featureCount: 90,
+    description: "The framework that runs the whole system: screens, enquiries, users, security, background services and the OFS messaging layer. Every transaction in every module passes through EB.",
+    applications: [
+      ["EB.API", "Registers the routines that hook into applications and screens."],
+      ["PGM.FILE", "Declares every program and application to the system."],
+      ["ENQUIRY", "Defines a report or search screen over any table."],
+      ["USER", "Sign-on, access rights and company access for each user."],
+      ["OFS.SOURCE", "Defines a channel that sends OFS messages into Transact."],
+      ["TSA.SERVICE", "Starts and stops background services, including Close of Business."],
+      ["BATCH", "Groups the jobs that run during Close of Business."],
+      ["SPF", "The system parameter file: installed products, release and run mode."],
+    ],
+    keyFeatures: ["OFS messaging", "Screens and versions", "Enquiries", "User security", "Close of Business", "Local reference fields", "Audit trail"],
+    relatedModules: ["ST", "AC", "DE", "AA", "FT", "RE"],
+    typicalFlow: [
+      "A user signs on and EB checks their USER profile",
+      "The input screen applies its field rules",
+      "EB.API hooks run the bank's own validation routines",
+      "The record is authorised and stored with a full audit trail",
+      "At night EB runs Close of Business across every module",
+    ] },
+  { prefix: "AC", name: "Accounts", category: "Retail", featureCount: 70,
+    description: "Current and savings accounts, and the accounting engine underneath them. AC holds the balances, posts every accounting entry and produces statements.",
+    applications: [
+      ["ACCOUNT", "Every customer and internal account, with its live balance."],
+      ["ACCOUNT.CLASS", "Groups account categories for special handling, such as nostro or suspense."],
+      ["ACCOUNT.STATEMENT", "When and how statements are produced for an account."],
+      ["AC.LOCKED.EVENTS", "Locks an amount on an account, like a hold for a card payment."],
+      ["ACCOUNT.PARAMETER", "Bank-wide account rules: numbering, closure and balance checks."],
+      ["STMT.ENTRY", "One accounting entry as it appears on a statement."],
+      ["ACCOUNT.CLOSURE", "Closes an account and settles its final balance."],
+      ["AC.CASH.POOL", "Sweeps balances between linked accounts."],
+    ],
+    keyFeatures: ["Real-time balances", "Accounting entries", "Statements", "Amount locking", "Cash pooling", "Account closure", "Overdraft checks"],
+    relatedModules: ["ST", "IC", "AA", "FT", "TT", "DE", "LI"],
+    typicalFlow: [
+      "AC opens an account for a customer held in ST",
+      "A payment from FT posts debit and credit entries in AC",
+      "IC works out interest and charges on the balance",
+      "DE sends the monthly statement",
+    ] },
+  { prefix: "AA", name: "Arrangement Architecture", category: "Lending", featureCount: 100,
+    description: "The product engine of modern Transact. Banks build loans, deposits and accounts as products made of reusable properties, and every customer contract becomes an arrangement driven by activities.",
+    applications: [
+      ["AA.ARRANGEMENT", "One customer contract built from a product."],
+      ["AA.ARRANGEMENT.ACTIVITY", "Every change to an arrangement, such as a new loan, a payment or a rate change."],
+      ["AA.PRODUCT.DESIGNER", "Where product managers design a product from properties."],
+      ["AA.PRODUCT", "The published product that customers can take."],
+      ["AA.PRODUCT.LINE", "The family a product belongs to: lending, deposits or accounts."],
+      ["AA.PROPERTY.CLASS", "The building blocks a product is made of, like interest or schedule."],
+      ["AA.ACTIVITY", "Defines what an activity does and which actions it runs."],
+      ["AA.BILL.DETAILS", "The bills raised for an arrangement and how they were paid."],
+      ["AA.ACCOUNT.DETAILS", "Key dates and status of an arrangement, such as maturity."],
+    ],
+    keyFeatures: ["Product designer", "Product catalogue", "Activities and actions", "Interest and charge properties", "Payment schedules", "Billing and overdues", "Simulations"],
+    relatedModules: ["AC", "LI", "CO", "ST", "DE", "IC", "CR"],
+    typicalFlow: [
+      "A product manager builds a loan product from properties in AA",
+      "A new arrangement is input for a customer held in ST",
+      "LI checks the customer's limit and CO the collateral",
+      "AA disburses the loan into an account in AC",
+      "Each month AA raises a bill and DE sends the notice",
+    ] },
+  { prefix: "FT", name: "Funds Transfer", category: "Payments", featureCount: 55,
+    description: "Moves money between accounts, inside the bank or out to other banks. Each transfer is checked, charged, posted and advised in one step.",
+    applications: [
+      ["FUNDS.TRANSFER", "One payment: internal, outward or inward."],
+      ["FT.TXN.TYPE.CONDITION", "Rules for each transfer type: accounts, charges and messages."],
+      ["FT.COMMISSION.TYPE", "How a commission is calculated on a transfer."],
+      ["FT.CHARGE.TYPE", "Flat charges, such as a SWIFT fee."],
+      ["STANDING.ORDER", "A payment that repeats on a schedule."],
+      ["FT.BULK.MASTER", "Many transfers uploaded and processed together."],
+      ["FT.APPL.DEFAULT", "Default settings for transfers across the bank."],
+    ],
+    keyFeatures: ["Internal transfers", "Outward SWIFT payments", "Standing orders", "Bulk payments", "Commissions and charges", "Value dating", "Rejected payments"],
+    relatedModules: ["AC", "DE", "PP", "IC", "LI", "FX"],
+    typicalFlow: [
+      "A teller or a channel inputs a FUNDS.TRANSFER in FT",
+      "FT checks the balance of the debit account in AC",
+      "FT applies the commissions and charges",
+      "AC posts the debit and credit entries",
+      "DE sends the SWIFT message and the customer advice",
+    ] },
+  { prefix: "PP", name: "Payments Hub (PP / PI)", category: "Payments", featureCount: 50,
+    description: "The modern payments engine. It takes payment orders from any channel, routes each one to the right clearing and settles it, including SEPA and instant payments.",
+    applications: [
+      ["PAYMENT.ORDER", "A payment instruction from a branch, app or file."],
+      ["PAYMENT.ORDER.PRODUCT", "Payment products the bank offers, such as SEPA credit transfer."],
+      ["PAYMENT.ORDER.PARAMETER", "Bank-wide settings for payment orders."],
+      ["PP.CHANNEL", "The channels payments arrive through."],
+      ["PP.CHANNEL.CUTOFF", "Cut-off times for each channel and clearing."],
+      ["PP.BANK.CODE", "Bank identifiers used for routing."],
+      ["PP.BANKCHARGES", "Charges the bank applies to payments."],
+    ],
+    keyFeatures: ["Payment orders", "Clearing routing", "SEPA and instant payments", "Cut-off times", "Repair queues", "Bank charges", "Direct debits"],
+    relatedModules: ["FT", "AC", "DE", "ST", "LI"],
+    typicalFlow: [
+      "A channel sends a PAYMENT.ORDER into PP",
+      "PP enriches the payment and picks the clearing route",
+      "AC books the debit on the customer's account",
+      "PP sends the payment to the clearing",
+      "DE confirms the payment to the customer",
+    ] },
+  { prefix: "TT", name: "Teller", category: "Retail", featureCount: 35,
+    description: "The branch counter: cash deposits, withdrawals, currency exchange and the teller's own till. Each teller balances their cash at the end of the day.",
+    applications: [
+      ["TELLER", "One counter transaction: cash in, cash out or exchange."],
+      ["TELLER.ID", "Opens a teller's till and tracks the cash in it."],
+      ["TELLER.PARAMETER", "Branch rules for tills, limits and vaults."],
+      ["TELLER.FINANCIAL.SERVICES", "Several counter transactions for one customer in one go."],
+      ["TT.GROUP.CONDITION", "Charge conditions for groups of teller transactions."],
+    ],
+    keyFeatures: ["Cash deposits and withdrawals", "Till management", "Foreign cash exchange", "Cheque encashment", "Vault transfers", "End-of-day balancing"],
+    relatedModules: ["AC", "CQ", "FX", "ST", "DE"],
+    typicalFlow: [
+      "The teller opens the till with TELLER.ID in TT",
+      "A customer deposits cash and TT checks the account in AC",
+      "TT updates the till and AC posts the entries",
+      "DE prints the deposit receipt",
+      "At closing the teller balances the till",
+    ] },
+  { prefix: "LD", name: "Loans and Deposits", category: "Deposits", featureCount: 45,
+    description: "The classic engine for fixed-term loans and deposits, from before AA. Many banks still run their older loan and deposit books on LD.",
+    applications: [
+      ["LD.LOANS.AND.DEPOSITS", "One fixed-term loan or deposit contract."],
+      ["LD.TXN.TYPE.CONDITION", "Rules for each loan and deposit type."],
+      ["LD.TXN.CODES", "Transaction codes used for loan and deposit entries."],
+      ["LMM.ACCOUNT.BALANCES", "Running balances of each contract."],
+      ["LMM.INSTALL.CONDS", "Instalment conditions for repayments."],
+      ["LMM.CHARGE.CONDITIONS", "Charges that apply to loans and deposits."],
+    ],
+    keyFeatures: ["Fixed-term deposits", "Commercial loans", "Repayment schedules", "Rollovers", "Interest accruals", "Penalty rates"],
+    relatedModules: ["AC", "MM", "LI", "DE", "PD"],
+    typicalFlow: [
+      "A deposit is booked in LD for a fixed term",
+      "AC takes the principal from the customer's account",
+      "LD accrues interest every night",
+      "At maturity LD rolls the deposit over or pays it back to AC",
+      "DE sends the maturity advice",
+    ] },
+  { prefix: "MM", name: "Money Market", category: "Treasury", featureCount: 30,
+    description: "Short-term lending and borrowing between banks. The treasury desk uses it to manage the bank's day-to-day liquidity.",
+    applications: [
+      ["MM.MONEY.MARKET", "One placement with, or taking from, another bank."],
+      ["LMM.ACCOUNT.BALANCES", "Running balances of each money market contract."],
+      ["LMM.ADVICES", "Which advices go out for money market events."],
+    ],
+    keyFeatures: ["Interbank placements", "Call and notice deals", "Fixed-term takings", "Interest accruals", "Rollovers"],
+    relatedModules: ["FX", "LI", "AC", "DE", "SW"],
+    typicalFlow: [
+      "The dealer books a placement in MM",
+      "LI checks the counterparty's limit",
+      "AC settles the funds through the nostro account",
+      "DE sends the SWIFT confirmation",
+    ] },
+  { prefix: "FX", name: "Foreign Exchange", category: "Treasury", featureCount: 35,
+    description: "Buying and selling currencies in spot, forward and swap deals. FX also keeps track of the bank's open currency position.",
+    applications: [
+      ["FOREX", "One spot, forward or swap foreign exchange deal."],
+      ["FX.POS.TYPE", "Position types for tracking currency exposure."],
+      ["FX.LIM.ORDER", "An order that runs when the rate reaches a target."],
+      ["FX.GROUP.CONDITION", "Charge and confirmation rules per customer group."],
+      ["FX.POSITION.TRANSFER.PARAM", "Rules for moving positions between desks."],
+    ],
+    keyFeatures: ["Spot deals", "Forward deals", "FX swaps", "Position keeping", "Limit orders", "Revaluation"],
+    relatedModules: ["MM", "ND", "SW", "LI", "AC", "DE"],
+    typicalFlow: [
+      "The dealer books a spot deal in FX",
+      "LI checks the counterparty's limit",
+      "FX updates the bank's currency position",
+      "AC settles both currency legs",
+      "DE sends the deal confirmation",
+    ] },
+  { prefix: "SC", name: "Securities", category: "Securities", featureCount: 65,
+    description: "Custody, trading and portfolio management for stocks, bonds and funds. SC keeps positions, books trades and handles corporate actions such as dividends.",
+    applications: [
+      ["SECURITY.MASTER", "Every security the bank deals in: ISIN, type and market."],
+      ["SEC.OPEN.ORDER", "A customer order to buy or sell."],
+      ["SEC.TRADE", "An executed trade and its settlement."],
+      ["SEC.ACC.MASTER", "A customer's securities portfolio."],
+      ["SECURITY.POSITION", "How much of a security each portfolio holds."],
+      ["ENTITLEMENT", "What a holder receives from a corporate action."],
+      ["DIARY", "A corporate action event, such as a dividend or split."],
+      ["SC.PARAMETER", "Bank-wide securities settings."],
+    ],
+    keyFeatures: ["Security master data", "Order management", "Trade booking", "Custody positions", "Corporate actions", "Portfolio valuation", "Safekeeping fees"],
+    relatedModules: ["AC", "SY", "DE", "LI", "CO"],
+    typicalFlow: [
+      "A customer places an order and SC records it",
+      "The broker executes it and SC books the SEC.TRADE",
+      "AC settles the cash on the customer's account",
+      "SC updates the custody position",
+      "DE sends the contract note",
+    ] },
+  { prefix: "LC", name: "Letters of Credit", category: "Trade Finance", featureCount: 40,
+    description: "Import and export letters of credit. The bank promises to pay a seller once the right shipping documents arrive, so both sides of a trade can trust each other.",
+    applications: [
+      ["LETTER.OF.CREDIT", "One import or export letter of credit."],
+      ["DRAWINGS", "A payment made under a letter of credit."],
+      ["LC.TYPES", "The kinds of letters of credit the bank issues."],
+      ["LC.AMENDMENTS", "Changes to a letter of credit after it is issued."],
+      ["LC.DOC.REQ", "Documents a letter of credit asks for."],
+      ["LC.DISCREPANCY.CONDITIONS", "What to do when documents do not match."],
+      ["LC.PARAMETERS", "Bank-wide trade finance settings."],
+    ],
+    keyFeatures: ["Import LCs", "Export LCs", "Amendments", "Document checking", "Drawings and payment", "Commissions"],
+    relatedModules: ["MD", "LI", "AC", "DE", "BL", "CO"],
+    typicalFlow: [
+      "An importer applies and LC issues the letter of credit",
+      "LI reserves the customer's trade limit",
+      "DE sends the MT700 to the seller's bank",
+      "Documents arrive and LC records the drawing",
+      "AC pays the seller and debits the importer",
+    ] },
+  { prefix: "MD", name: "Guarantees (Miscellaneous Deals)", category: "Trade Finance", featureCount: 25,
+    description: "Guarantees and other off-balance-sheet promises. The bank issues a guarantee, earns fees on it and pays out only if it is called.",
+    applications: [
+      ["MD.DEAL", "One guarantee or other contingent deal."],
+      ["MD.DEAL.TYPE.PARAMETER", "Settings for each kind of guarantee."],
+      ["MD.SCHEDULES", "Fee and payment schedules of a deal."],
+      ["MD.BALANCES", "Running balances of a deal."],
+      ["MD.FEE.SETTLEMENT", "Fees collected on a deal."],
+      ["MD.PARAMETER", "Bank-wide guarantee settings."],
+    ],
+    keyFeatures: ["Bank guarantees", "Standby LCs", "Fee schedules", "Claims", "Contingent accounting"],
+    relatedModules: ["LC", "LI", "AC", "DE", "CO"],
+    typicalFlow: [
+      "A guarantee is issued in MD",
+      "LI reserves the customer's limit",
+      "AC books the contingent entries",
+      "MD collects the fees each period",
+      "DE sends the guarantee text",
+    ] },
+  { prefix: "DE", name: "Delivery", category: "Reporting/Delivery", featureCount: 40,
+    description: "Turns events in every module into messages: SWIFT, print, email, SMS or XML. Each module hands its data over, and DE formats it and delivers it the right way.",
+    applications: [
+      ["DE.MESSAGE", "Defines a message type and its fields."],
+      ["DE.MAPPING", "Maps a module's data onto a message."],
+      ["DE.CARRIER", "A way to deliver: SWIFT, print, email or SMS."],
+      ["DE.ADDRESS", "Where each customer's messages go."],
+      ["DE.CUSTOMER.PREFERENCES", "How each customer wants to be contacted."],
+      ["DE.FORMAT.XML", "Layout of an XML message."],
+      ["DE.INTERFACE", "Connects a carrier to an outside system."],
+    ],
+    keyFeatures: ["SWIFT messages", "Printed advices", "Email and SMS", "XML and ISO 20022", "Customer preferences", "Message repair"],
+    relatedModules: ["FT", "AC", "LC", "EB", "ST", "PP"],
+    typicalFlow: [
+      "FT authorises a transfer and hands its data to DE",
+      "DE maps the data with DE.MAPPING",
+      "DE picks the carrier from the customer's preferences",
+      "The SWIFT or printed message goes out",
+    ] },
+  { prefix: "RE", name: "Reporting and Consolidation", category: "Reporting/Delivery", featureCount: 30,
+    description: "Builds the balance sheet and the profit and loss from every module's balances. Banks use it for regulatory returns and management reports.",
+    applications: [
+      ["RE.STAT.REPORT.HEAD", "The header of a report, such as the balance sheet."],
+      ["RE.STAT.REP.LINE", "One line of a report and what feeds it."],
+      ["RE.CONSOL.SPEC.ENTRY", "Entries that feed consolidation."],
+      ["RE.EXTRACT.PARAMS", "What to extract for reporting."],
+      ["CONSOL.UPDATE.WORK", "Work file used while balances are consolidated."],
+    ],
+    keyFeatures: ["Balance sheet", "Profit and loss", "Consolidation keys", "Regulatory returns", "Report lines"],
+    relatedModules: ["AC", "EB", "ST"],
+    typicalFlow: [
+      "Every module posts its balances in AC",
+      "During Close of Business RE consolidates them by key",
+      "RE maps each key to a report line",
+      "The balance sheet and profit and loss are produced",
+    ] },
+  { prefix: "CQ", name: "Cheques", category: "Retail", featureCount: 20,
+    description: "Cheque books, stopped cheques and cheque clearing. CQ keeps track of every cheque issued, paid, returned or stopped.",
+    applications: [
+      ["CQ.PARAMETER", "Bank-wide cheque settings."],
+      ["CHEQUE.STATUS", "The stages a cheque goes through."],
+      ["CHEQUE.RETURN", "A cheque that came back unpaid."],
+      ["CHEQUE.ADVICE", "Advices sent for cheque events."],
+      ["PAYMENT.STOP", "Stops payment of a cheque."],
+      ["CHEQUE.REGISTER.SUPPLEMENT", "Extra details on issued cheques."],
+    ],
+    keyFeatures: ["Cheque book issue", "Stop payments", "Cheque clearing", "Returned cheques", "Status tracking"],
+    relatedModules: ["AC", "TT", "FT", "DE"],
+    typicalFlow: [
+      "CQ issues a cheque book on an account in AC",
+      "The customer cashes a cheque at the TT counter",
+      "CQ checks that the cheque is not stopped",
+      "AC debits the account",
+      "DE advises the customer if a cheque is returned",
+    ] },
+  { prefix: "IC", name: "Interest and Charges", category: "Core", featureCount: 30,
+    description: "Works out interest and fees on accounts. IC holds the rate tables and the rules for when and how much to charge.",
+    applications: [
+      ["GROUP.DEBIT.INT", "Debit interest rates for a group of accounts."],
+      ["GROUP.CREDIT.INT", "Credit interest rates for a group of accounts."],
+      ["ACCOUNT.CREDIT.INT", "A special credit rate for one account."],
+      ["PERIODIC.INTEREST", "Market rates by period, such as one month or one year."],
+      ["BASIC.INTEREST.DATE", "Dates when a base rate changes."],
+      ["IC.CHARGE", "A charge raised on an account."],
+      ["IC.CHARGE.PRODUCT", "Charges bundled as a product."],
+    ],
+    keyFeatures: ["Debit and credit interest", "Rate tables", "Periodic charges", "Tiered rates", "Capitalisation", "Fee waivers"],
+    relatedModules: ["AC", "ST", "AZ", "EB"],
+    typicalFlow: [
+      "IC holds the rate for the account's group",
+      "Every night IC accrues interest on the AC balance",
+      "At month end IC capitalises the interest",
+      "AC posts the interest entries",
+    ] },
+  { prefix: "LI", name: "Limits", category: "Lending", featureCount: 30,
+    description: "Controls how much credit the bank gives each customer. Every loan, overdraft or deal checks its limit before it can go ahead.",
+    applications: [
+      ["LIMIT", "One credit limit for a customer."],
+      ["LIMIT.REFERENCE", "The kinds of limit, such as overdraft or FX."],
+      ["LIMIT.PARAMETER", "Which products use which limits."],
+      ["LIMIT.CHANGE", "A change to an existing limit."],
+      ["LIMIT.SHARING.GROUP", "Limits shared by several customers."],
+      ["LIMIT.HIERARCHY", "How limits roll up into parent limits."],
+    ],
+    keyFeatures: ["Credit limits", "Limit hierarchies", "Shared limits", "Excess overrides", "Exposure tracking", "Collateral links"],
+    relatedModules: ["AA", "CO", "FX", "MM", "LC", "AC"],
+    typicalFlow: [
+      "A credit officer sets a LIMIT for the customer in LI",
+      "CO links collateral to the limit",
+      "AA draws on the limit for a new loan",
+      "LI updates the exposure and flags any excess",
+    ] },
+  { prefix: "CO", name: "Collateral", category: "Lending", featureCount: 25,
+    description: "Records what secures the bank's lending: property, deposits, securities or guarantees. CO values it and links it to limits.",
+    applications: [
+      ["COLLATERAL", "One item of collateral and its value."],
+      ["COLLATERAL.RIGHT", "The bank's claim over collateral."],
+      ["COLLATERAL.TYPE", "The kinds of collateral the bank accepts."],
+      ["COLLATERAL.CODE", "Codes that group collateral types."],
+      ["COLLATERAL.PARAMETER", "Bank-wide collateral settings."],
+    ],
+    keyFeatures: ["Collateral register", "Collateral rights", "Valuations", "Margins", "Limit links"],
+    relatedModules: ["LI", "AA", "SC", "MD"],
+    typicalFlow: [
+      "A property is recorded as COLLATERAL in CO",
+      "CO creates the bank's right over it",
+      "LI uses its value to support a limit",
+      "AA lends against that limit",
+    ] },
+  { prefix: "PD", name: "Past Dues", category: "Lending", featureCount: 20,
+    description: "Chases repayments that customers miss on classic loans. PD charges penalty interest and moves the debt through ageing stages until it is paid.",
+    applications: [
+      ["PD.RFR.DETAILS", "Risk-free rate details for penalty interest on overdue amounts."],
+      ["PD.RFR.DETAILS.HIST", "History of those rate details."],
+    ],
+    keyFeatures: ["Overdue tracking", "Penalty interest", "Ageing stages", "Repayment allocation", "Write-off"],
+    relatedModules: ["LD", "AC", "MM", "DE"],
+    typicalFlow: [
+      "A repayment on an LD loan is missed",
+      "PD opens a past-due record and starts ageing",
+      "PD charges penalty interest each day",
+      "AC collects the money when funds arrive",
+      "DE sends reminder letters",
+    ] },
+  { prefix: "SW", name: "Swaps", category: "Treasury", featureCount: 25,
+    description: "Interest rate and currency swaps. SW manages both legs of a swap, their schedules and revaluation.",
+    applications: [
+      ["SWAP", "One swap deal with its two legs."],
+      ["SWAP.TYPE", "The kinds of swap the bank trades."],
+      ["SWAP.BALANCES", "Running balances of each leg."],
+      ["SWAP.REVAL.PARAMETER", "How swaps are revalued."],
+      ["SWAP.PARAMETER", "Bank-wide swap settings."],
+    ],
+    keyFeatures: ["Interest rate swaps", "Currency swaps", "Leg schedules", "Revaluation", "Netting"],
+    relatedModules: ["FX", "MM", "LI", "AC", "DE"],
+    typicalFlow: [
+      "The dealer books a SWAP in SW",
+      "LI checks the counterparty's limit",
+      "SW schedules both legs",
+      "AC settles each net payment",
+      "DE sends the confirmations",
+    ] },
+  { prefix: "ND", name: "Non-Deliverable Forwards", category: "Treasury", featureCount: 15,
+    description: "Forwards on currencies that cannot be delivered. Only the difference against a fixing rate is settled, in a currency that can be paid.",
+    applications: [
+      ["ND.DEAL", "One non-deliverable forward deal."],
+      ["ND.SETTL.RATE.SOURCE", "Where the fixing rate comes from."],
+      ["ND.PARAMETER", "Bank-wide settings for these deals."],
+    ],
+    keyFeatures: ["NDF deals", "Fixing rates", "Net settlement", "Revaluation"],
+    relatedModules: ["FX", "LI", "AC"],
+    typicalFlow: [
+      "The dealer books an ND.DEAL",
+      "On the fixing date ND reads the rate from its source",
+      "ND works out the net difference",
+      "AC settles it in the paying currency",
+    ] },
+  { prefix: "BL", name: "Bills", category: "Trade Finance", featureCount: 15,
+    description: "Bills of exchange, their collection and their discounting. BL registers bills, watches their due dates and pays the holder.",
+    applications: [
+      ["BL.BILL", "One bill of exchange."],
+      ["BL.REGISTER", "Registers a batch of bills."],
+      ["BL.TYPE", "The kinds of bills handled."],
+      ["BL.BATCH", "Bills grouped for processing."],
+      ["BL.BUYER.SELLER.LIMIT", "Limits for buyers and sellers of bills."],
+      ["BL.PARAMETER", "Bank-wide bill settings."],
+    ],
+    keyFeatures: ["Bill registration", "Collection", "Discounting", "Batch upload", "Buyer and seller limits"],
+    relatedModules: ["LC", "AC", "LI", "DE"],
+    typicalFlow: [
+      "Bills arrive and BL registers them",
+      "LI checks the buyer's and seller's limits",
+      "BL discounts the bill",
+      "AC credits the seller",
+    ] },
+  { prefix: "SY", name: "Structured Products", category: "Securities", featureCount: 15,
+    description: "Combines building blocks such as options and deposits into structured products, like dual-currency investments. SY follows each product through the events of its life.",
+    applications: [
+      ["SY.PRODUCT.DEFINITION", "Defines a structured product from its parts."],
+      ["SY.TRANSACTION", "A customer's purchase of a structured product."],
+      ["SY.MASTER", "Master record of a structured product deal."],
+      ["SY.EVENT.DEFINITION", "Events in a product's life, such as fixing or knock-out."],
+      ["SY.DCI", "A dual-currency investment."],
+      ["SY.PARAMETER", "Bank-wide structured product settings."],
+    ],
+    keyFeatures: ["Product definitions", "Dual-currency investments", "Event processing", "Lifecycle tracking", "Payoff calculation"],
+    relatedModules: ["SC", "FX", "MM", "AC"],
+    typicalFlow: [
+      "A product is defined in SY",
+      "A customer buys it through an SY.TRANSACTION",
+      "SY books the linked FX and MM legs",
+      "At maturity SY pays out to AC",
+    ] },
+  { prefix: "AZ", name: "All-in-One Accounts", category: "Deposits", featureCount: 30,
+    description: "Deposits and loans that live inside an account, such as fixed deposits or savings plans. AZ gives one account number to a product that has a term and a schedule.",
+    applications: [
+      ["AZ.ACCOUNT", "A deposit or loan held as an account."],
+      ["AZ.PRODUCT.PARAMETER", "The rules of each AZ product."],
+      ["AZ.ACCT.BAL", "Running balances of an AZ account."],
+      ["AZ.ACCT.BAL.HIST", "History of those balances."],
+    ],
+    keyFeatures: ["Fixed deposits", "Recurring deposits", "Loan accounts", "Schedules", "Early redemption"],
+    relatedModules: ["AC", "IC", "LD", "DE"],
+    typicalFlow: [
+      "AZ opens a deposit from an AZ.PRODUCT.PARAMETER",
+      "AC funds it from the customer's account",
+      "IC accrues the interest",
+      "At maturity AZ pays the money back to AC",
+    ] },
+  { prefix: "CR", name: "Customer Relationship", category: "Core", featureCount: 20,
+    description: "Sales and service for relationship managers: opportunities, campaigns and a log of every contact with a customer.",
+    applications: [
+      ["CR.OPPORTUNITY", "A chance to sell a product to a customer."],
+      ["CR.OPPORTUNITY.DEFINITION", "Rules that spot opportunities."],
+      ["CR.CONTACT.LOG", "Every call, visit or message with a customer."],
+      ["CR.CAMPAIGN.STATISTICS", "Results of a marketing campaign."],
+      ["CR.PROFILE.TYPE", "Customer profiles used for targeting."],
+      ["CR.RELATIONSHIP", "The relationship between the bank and a customer."],
+    ],
+    keyFeatures: ["Sales opportunities", "Campaigns", "Contact history", "Customer profiles", "Engagement tracking"],
+    relatedModules: ["ST", "AA", "DE"],
+    typicalFlow: [
+      "CR finds an opportunity from the customer's profile in ST",
+      "The manager logs the call in the CR contact log",
+      "The customer takes a new product in AA",
+      "CR updates the campaign results",
+    ] },
+];
+
+/* =====================================================================
+   CONFIG: tune the look and behaviour here.
+   ===================================================================== */
+const CONFIG = {
+  CELL_COUNT: 3000,            // points on the Fibonacci sphere (Voronoi cells)
+  OCEAN_RATIO: 0.30,           // share of cells left as ocean
+  COASTLINE_ROUGHNESS: 0.6,    // 0 = round countries, 1 = very ragged coasts
+  LABEL_ZOOM_DISTANCE: 3.0,    // camera distance below which labels switch to full names
+  ROTATION_SPEED: 0.35,        // idle auto-rotate speed
+  IDLE_BEFORE_ROTATE_MS: 3500, // wait this long after input before auto-rotating
+  HOME_DISTANCE: 3.7,          // overview camera distance
+  FOCUS_DISTANCE: 2.8,         // camera distance when a country is opened
+  LAND_HEIGHT: 0.012,          // how far land rises above the ocean
+  HOVER_LIFT: 1.022,           // scale of a hovered country
+  SELECT_LIFT: 1.045,          // scale of the opened country
+  ATLAS_LABEL_DISTANCE: 2.7,   // inside an opened module, application names show below this camera distance
+  CITY_LABELS: 90,             // most application names shown at once
+  CITY_FOCUS_DISTANCE: 1.75,   // camera distance when an application is opened
+  SEED: 20261209,              // change for a different map
+  CATEGORY_COLORS: {           // one muted hue family per category
+    "Core":               "#7C8DB5",
+    "Retail":             "#6FAF9A",
+    "Payments":           "#D3A35F",
+    "Lending":            "#BE7F72",
+    "Deposits":           "#97B56E",
+    "Treasury":           "#5FA6C0",
+    "Trade Finance":      "#AE8CC4",
+    "Securities":         "#CF8FA4",
+    "Reporting/Delivery": "#C8B57C",
+  },
+  // where each category's continent is centred [longitude, latitude]; related categories sit side by side
+  CATEGORY_CENTERS: {
+    "Core": [0, 12], "Reporting/Delivery": [-10, 62], "Retail": [58, 28], "Payments": [42, -38],
+    "Lending": [-62, 8], "Deposits": [-52, -46], "Trade Finance": [-125, 28], "Treasury": [118, 2], "Securities": [168, 42],
+  },
+  OCEAN: { deep: "#0A1E3C", shallow: "#174A7A", rim: "#62B6FF" },
+  ATMOSPHERE: "#58A6FF",
+};
+
+/* ===================================================================== */
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = s => document.querySelector(s);
+const BY = Object.fromEntries(MODULES.map(m => [m.prefix, m]));
+const RANKED = [...MODULES].sort((a, b) => b.featureCount - a.featureCount);
+const CATEGORIES = Object.keys(CONFIG.CATEGORY_COLORS);
+
+function fail(msg) { $("#failMsg").textContent = msg; $("#fail").hidden = false; }
+if (!window.d3 || !d3.geoDelaunay || !window.gsap) { fail("The page needs to load its libraries from cdn.jsdelivr.net. Check the internet connection and reload."); throw new Error("libraries missing"); }
+
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = mulberry32(CONFIG.SEED);
+const toVec = ([lon, lat]) => { const l = lon * D2R, p = lat * D2R; return new THREE.Vector3(Math.cos(p) * Math.cos(l), Math.sin(p), -Math.cos(p) * Math.sin(l)); };
+const toLonLat = v => [Math.atan2(-v.z, v.x) * R2D, Math.asin(clamp(v.y, -1, 1)) * R2D];
+
+/* ---------- colours: one hue family per category, a shade per module ---------- */
+MODULES.forEach(m => {
+  const siblings = MODULES.filter(x => x.category === m.category);
+  const k = siblings.indexOf(m), base = new THREE.Color(CONFIG.CATEGORY_COLORS[m.category]);
+  const hsl = {}; base.getHSL(hsl);
+  const shift = siblings.length > 1 ? (k / (siblings.length - 1) - .5) : 0;
+  m.color = new THREE.Color().setHSL((hsl.h + shift * .035 + 1) % 1, clamp(hsl.s + shift * .06, 0, 1), clamp(hsl.l - shift * .14, .25, .8));
+  m.css = "#" + m.color.getHexString();
+  m.catCss = CONFIG.CATEGORY_COLORS[m.category];
+  m.keyApps = new Map(m.applications);   // application name -> purpose
+});
+
+/* =====================================================================
+   WORLD GENERATION (runs once)
+   1. Fibonacci sphere  2. spherical Voronoi  3. seeds  4. weighted flood fill
+   ===================================================================== */
+const N = CONFIG.CELL_COUNT;
+const V = [], LL = [];
+{
+  const golden = Math.PI * (3 - Math.sqrt(5)), spacing = Math.sqrt(4 * Math.PI / N);
+  for (let i = 0; i < N; i++) {
+    const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), th = golden * i;
+    const v = new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r);
+    v.add(new THREE.Vector3(rand() - .5, rand() - .5, rand() - .5).multiplyScalar(spacing * .45)).normalize();
+    V.push(v); LL.push(toLonLat(v));
+  }
+}
+const DEL = d3.geoDelaunay(LL);
+const CENTERS = DEL.centers.map(toVec);
+const POLYS = DEL.polygons;
+const NEIGH = DEL.neighbors;
+const edgeKey = (a, b) => a < b ? a + "_" + b : b + "_" + a;
+const EDGE_CELLS = new Map();
+POLYS.forEach((poly, i) => { for (let k = 0; k < poly.length; k++) {
+  const key = edgeKey(poly[k], poly[(k + 1) % poly.length]);
+  (EDGE_CELLS.get(key) || EDGE_CELLS.set(key, []).get(key)).push(i); } });
+
+// low-frequency noise on the sphere makes coastlines irregular
+const WAVES = Array.from({ length: 5 }, () => ({
+  k: new THREE.Vector3(rand() - .5, rand() - .5, rand() - .5).normalize().multiplyScalar(3 + rand() * 6), ph: rand() * Math.PI * 2 }));
+const CELL_NOISE = V.map(v => WAVES.reduce((s, w) => s + Math.sin(v.dot(w.k) + w.ph), 0) / WAVES.length * CONFIG.COASTLINE_ROUGHNESS * 1.4 + (rand() - .5) * .3);
+
+const owner = new Int16Array(N).fill(-1);
+const nearestFree = v => { let best = -1, bd = -2; for (let i = 0; i < N; i++) if (owner[i] < 0) { const d = V[i].dot(v); if (d > bd) { bd = d; best = i; } } return best; };
+
+// seeds: each category is a continent; its largest module sits in the middle, the rest ring around it
+CATEGORIES.forEach(cat => {
+  const mods = MODULES.filter(m => m.category === cat).sort((a, b) => b.featureCount - a.featureCount);
+  const c = toVec(CONFIG.CATEGORY_CENTERS[cat]);
+  const t1 = new THREE.Vector3(0, 1, 0).cross(c).normalize(), t2 = c.clone().cross(t1).normalize();
+  mods.forEach((m, j) => {
+    let dir = c.clone();
+    if (j > 0) {
+      const a = (j - 1) / (mods.length - 1) * Math.PI * 2 + .6, r = (15 + mods.length * 2.5) * D2R;
+      dir = c.clone().multiplyScalar(Math.cos(r)).add(t1.clone().multiplyScalar(Math.sin(r) * Math.cos(a))).add(t2.clone().multiplyScalar(Math.sin(r) * Math.sin(a))).normalize();
+    }
+    m.seed = nearestFree(dir); owner[m.seed] = MODULES.indexOf(m); m.seedV = V[m.seed];
+  });
+});
+
+// grow: always extend the module that is furthest behind its share (round-robin weighted by featureCount)
+{
+  const land = Math.round(N * (1 - CONFIG.OCEAN_RATIO));
+  const total = MODULES.reduce((s, m) => s + m.featureCount, 0);
+  MODULES.forEach((m, idx) => { m.idx = idx; m.target = Math.max(8, Math.round(land * m.featureCount / total)); m.cells = [m.seed]; m.frontier = new Set(NEIGH[m.seed].filter(n => owner[n] < 0)); });
+  const score = (m, c) => Math.acos(clamp(V[c].dot(m.seedV), -1, 1)) * (1 + CELL_NOISE[c]);
+  for (;;) {
+    let best = null, ratio = Infinity;
+    for (const m of MODULES) {
+      if (m.cells.length >= m.target) continue;
+      for (const c of m.frontier) if (owner[c] >= 0) m.frontier.delete(c);
+      if (!m.frontier.size) continue;
+      const r = m.cells.length / m.target;
+      if (r < ratio) { ratio = r; best = m; }
+    }
+    if (!best) break;
+    let pick = -1, ps = Infinity;
+    for (const c of best.frontier) { const s = score(best, c); if (s < ps) { ps = s; pick = c; } }
+    owner[pick] = best.idx; best.cells.push(pick); best.frontier.delete(pick);
+    for (const n of NEIGH[pick]) if (owner[n] < 0) best.frontier.add(n);
+  }
+  // fill one-cell lakes inside a single country so coastlines read cleanly
+  for (let i = 0; i < N; i++) if (owner[i] < 0) {
+    const o = NEIGH[i].map(n => owner[n]);
+    if (o.length && o.every(x => x >= 0 && x === o[0])) { owner[i] = o[0]; MODULES[o[0]].cells.push(i); }
+  }
+  const largest = [...MODULES].sort((a, b) => b.cells.length - a.cells.length)[0];
+  if (largest !== RANKED[0]) console.warn("Largest country is", largest.prefix, "not", RANKED[0].prefix, "- try another CONFIG.SEED");
+}
+
+/* =====================================================================
+   SCENE
+   ===================================================================== */
+const canvas = $("#globe");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .05, 400);
+camera.position.set(0, 1.6, 7.5);
+scene.add(camera);
+scene.add(new THREE.AmbientLight(0xbfd4ff, .55));
+const sun = new THREE.DirectionalLight(0xffffff, 2.1); sun.position.set(-2.5, 2.2, 3); camera.add(sun);
+const rim = new THREE.DirectionalLight(0x6fb6ff, .6); rim.position.set(3, -1, -2); camera.add(rim);
+
+const controls = new OrbitControls(camera, canvas);
+Object.assign(controls, { enableDamping: true, dampingFactor: .07, enablePan: false, minDistance: 1.25, maxDistance: 9, rotateSpeed: .5, zoomSpeed: .7, autoRotateSpeed: CONFIG.ROTATION_SPEED });
+
+// starfield
+{
+  const n = 2600, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const v = new THREE.Vector3(rand() - .5, rand() - .5, rand() - .5).normalize().multiplyScalar(60 + rand() * 120);
+    pos.set([v.x, v.y, v.z], i * 3);
+    const t = rand(), c = new THREE.Color().setHSL(.58 + t * .1, .4, .55 + rand() * .4);
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  var stars = new THREE.Points(g, new THREE.PointsMaterial({ size: .55, vertexColors: true, transparent: true, opacity: .85, depthWrite: false }));
+  scene.add(stars);
+}
+
+// ocean: fresnel rim, slow shimmer and a specular glint
+const ocean = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uDeep: { value: new THREE.Color(CONFIG.OCEAN.deep) }, uShallow: { value: new THREE.Color(CONFIG.OCEAN.shallow) }, uRim: { value: new THREE.Color(CONFIG.OCEAN.rim) } },
+  vertexShader: `varying vec3 vN; varying vec3 vP; varying vec3 vV;
+    void main(){ vP = position; vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+  fragmentShader: `uniform float uTime; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uRim; varying vec3 vN; varying vec3 vP; varying vec3 vV;
+    void main(){
+      float w = sin(vP.x*38.+uTime*.7)*sin(vP.y*33.-uTime*.55)*sin(vP.z*41.+uTime*.6);
+      float w2 = sin(vP.x*91.-uTime*1.1+vP.z*40.)*.5;
+      vec3 col = mix(uDeep, uShallow, .38 + .14*w + .06*w2);
+      float fres = pow(1. - max(dot(vN, vV), 0.), 2.6);
+      vec3 L = normalize(vec3(-.55,.5,.75));
+      float spec = pow(max(dot(reflect(-L, vN), vV), 0.), 60.) * .55;
+      col += uRim*fres*.75 + vec3(spec);
+      gl_FragColor = vec4(col, 1.);
+      #include <colorspace_fragment>
+    }` }));
+scene.add(ocean);
+
+// atmosphere glow
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.16, 96, 64), new THREE.ShaderMaterial({
+  uniforms: { uColor: { value: new THREE.Color(CONFIG.ATMOSPHERE) } }, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+  vertexShader: `varying vec3 vN; void main(){ vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform vec3 uColor; varying vec3 vN; void main(){ float i = pow(clamp(.74 - dot(vN, vec3(0.,0.,1.)), 0., 1.), 3.2); gl_FragColor = vec4(uColor*i*2.2, i);
+    #include <colorspace_fragment>
+    }` })));
+
+/* ---------- countries: built once, reused for every frame ---------- */
+const countryMeshes = [];
+{
+  const RT = 1 + CONFIG.LAND_HEIGHT, RB = .992, RL = RT + .0008;
+  const tmp = new THREE.Vector3(), n = new THREE.Vector3();
+  MODULES.forEach(m => {
+    const pos = [], col = [], line = [], cellVerts = new Map();
+    const push = (arr, ...vs) => vs.forEach(v => arr.push(v.x, v.y, v.z));
+    for (const i of m.cells) {
+      const start = pos.length / 3;
+      const s = V[i], poly = POLYS[i], shade = .9 + rand() * .16, sT = s.clone().multiplyScalar(RT);
+      for (let k = 0; k < poly.length; k++) {
+        const a = CENTERS[poly[k]], b = CENTERS[poly[(k + 1) % poly.length]];
+        let aT = a.clone().multiplyScalar(RT), bT = b.clone().multiplyScalar(RT);
+        n.subVectors(aT, sT).cross(tmp.subVectors(bT, sT));
+        if (n.dot(s) < 0) [aT, bT] = [bT, aT];
+        push(pos, sT, aT, bT); for (let q = 0; q < 3; q++) col.push(shade, shade, shade);
+        const other = (EDGE_CELLS.get(edgeKey(poly[k], poly[(k + 1) % poly.length])) || []).find(c => c !== i);
+        if (other === undefined || owner[other] !== m.idx) {
+          // coastline or border: a wall down into the sea, and an outline on top
+          const A = a.clone().multiplyScalar(RT), B = b.clone().multiplyScalar(RT), Ab = a.clone().multiplyScalar(RB), Bb = b.clone().multiplyScalar(RB);
+          const out = A.clone().add(B).multiplyScalar(.5).sub(sT);
+          n.subVectors(B, A).cross(tmp.subVectors(Bb, A));
+          const tri = n.dot(out) > 0 ? [A, B, Bb, A, Bb, Ab] : [B, A, Ab, B, Ab, Bb];
+          push(pos, ...tri); for (let q = 0; q < 6; q++) col.push(shade * .62, shade * .62, shade * .62);
+          push(line, a.clone().multiplyScalar(RL), b.clone().multiplyScalar(RL));
+        }
+      }
+      cellVerts.set(i, [start, pos.length / 3]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: m.color.clone(), vertexColors: true, flatShading: true, roughness: .82, metalness: .02, emissive: m.color.clone(), emissiveIntensity: 0 });
+    const mesh = new THREE.Mesh(g, mat); mesh.userData.m = m;
+    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(line, 3));
+    const outline = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x0b1424, transparent: true, opacity: .55 }));
+    const group = new THREE.Group(); group.add(mesh, outline); scene.add(group);
+    Object.assign(m, { mesh, outline, group, lift: 1, cellVerts, baseColors: new Float32Array(col), mix: { t: 0 } });
+    countryMeshes.push(mesh);
+    // label anchor: the country's own cell closest to its centre of mass
+    const mean = new THREE.Vector3(); m.cells.forEach(c => mean.add(V[c])); mean.normalize();
+    let bi = m.cells[0], bd = -2; m.cells.forEach(c => { const d = V[c].dot(mean); if (d > bd) { bd = d; bi = c; } });
+    m.anchor = V[bi].clone();
+    m.center = mean.clone();
+    m.radius = m.cells.reduce((r, c) => Math.max(r, Math.acos(clamp(V[c].dot(mean), -1, 1))), 0);
+  });
+}
+
+/* =====================================================================
+   LABELS (HTML, level of detail, no overlaps, hidden on the far side)
+   ===================================================================== */
+const labelsEl = $("#labels");
+MODULES.forEach(m => {
+  const el = document.createElement("div");
+  el.className = "label"; el.style.setProperty("--c", m.css);
+  el.innerHTML = `<span class="pfx">${esc(m.prefix)}</span><span class="full"><b class="badge">${esc(m.prefix)}</b>${esc(m.name)}</span>`;
+  labelsEl.appendChild(el); m.label = el; m.labelSize = 0;
+});
+const BY_SIZE = [...MODULES].sort((a, b) => b.cells.length - a.cells.length);
+const proj = new THREE.Vector3(), camDir = new THREE.Vector3();
+function updateLabels() {
+  const dist = camera.position.length() / fit(), zoomed = dist < CONFIG.LABEL_ZOOM_DISTANCE;
+  labelsEl.classList.toggle("zoomed", zoomed);
+  camDir.copy(camera.position).normalize();
+  const W = innerWidth, H = innerHeight, zs = clamp(3.7 / dist, .85, 1.6), placed = [];
+  for (const m of BY_SIZE) {
+    const facing = m.anchor.dot(camDir);
+    const el = m.label;
+    if (facing < .28 || (m === atlasModule && dist < CONFIG.ATLAS_LABEL_DISTANCE + .5)) { el.style.opacity = 0; continue; }
+    proj.copy(m.anchor).multiplyScalar((1 + CONFIG.LAND_HEIGHT) * m.group.scale.x).project(camera);
+    const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H;
+    const fs = Math.round(clamp(9 + Math.sqrt(m.cells.length) * 1.15, 11, 30) * zs * (zoomed ? 1.15 : 1));
+    if (fs !== m.labelSize) { el.style.fontSize = fs + "px"; m.labelSize = fs; }
+    const w = zoomed ? (m.name.length + m.prefix.length + 2) * fs * .62 * .62 : m.prefix.length * fs * .72, h = fs * (zoomed ? .8 : 1.05);
+    const r = { l: x - w / 2 - 3, r: x + w / 2 + 3, t: y - h / 2 - 2, b: y + h / 2 + 2 };
+    const clash = m !== selected && placed.some(p => !(r.r < p.l || r.l > p.r || r.b < p.t || r.t > p.b));
+    if (clash) { el.style.opacity = 0; continue; }
+    placed.push(r);
+    el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
+    el.style.opacity = clamp((facing - .28) / .2, 0, 1) * (activeCategory && m.category !== activeCategory ? .35 : 1) * (atlasModule && m !== atlasModule ? .5 : 1);
+  }
+}
+
+/* =====================================================================
+   CAMERA FLIGHTS, LIFT, ARCS, PULSES
+   ===================================================================== */
+const view = { x: 0, y: 0 };
+let flying = false, selected = null, hovered = null, activeCategory = null, lastInput = performance.now();
+const T = d => reduceMotion ? d * .15 : d;
+const fit = () => Math.max(1, Math.sqrt(1.2 / camera.aspect));   // narrow (portrait) screens need the camera further back
+function applyView() { camera.setViewOffset(innerWidth, innerHeight, view.x, view.y, innerWidth, innerHeight); camera.updateProjectionMatrix(); }
+function shiftView(open) {
+  const mobile = innerWidth <= 760;
+  const w = passport.classList.contains("wide") ? Math.min(600, innerWidth - 24) : 440;
+  gsap.to(view, { x: open && !mobile ? w / 2 : 0, y: open && mobile ? innerHeight * .3 : 0, duration: T(.9), ease: "power3.out", onUpdate: applyView });
+}
+let flight = null;
+function flyTo(dir, dist, dur = 1.6) {
+  if (flight) flight.kill();   // a new flight always replaces the one in progress
+  const from = camera.position.clone(), d0 = from.length(), f = from.clone().normalize(), to = dir.clone().normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(f, to), qi = new THREE.Quaternion(), qt = new THREE.Quaternion();
+  const s = { t: 0 }; flying = true; controls.enabled = false;
+  flight = gsap.to(s, { t: 1, duration: T(dur), ease: "power2.inOut",
+    onUpdate() { qt.slerpQuaternions(qi, q, s.t); camera.position.copy(f).applyQuaternion(qt).multiplyScalar(d0 + (dist - d0) * s.t); camera.lookAt(0, 0, 0); },
+    onComplete() { flying = false; controls.enabled = true; lastInput = performance.now(); } });
+}
+function setLift(m, v, dur = .45) { m.lift = v; gsap.to(m.group.scale, { x: v, y: v, z: v, duration: T(dur), ease: "power3.out" }); }
+function setGlow(m, v) { gsap.to(m.mesh.material, { emissiveIntensity: v, duration: T(.35) }); gsap.to(m.outline.material, { opacity: v > 0 ? .95 : .55, duration: .35 }); m.outline.material.color.set(v > 0 ? 0xd8ecff : 0x0b1424); }
+function pulse(m) {
+  const base = m.lift;
+  gsap.timeline().to(m.group.scale, { x: base + .035, y: base + .035, z: base + .035, duration: T(.25), ease: "power2.out" })
+    .to(m.group.scale, { x: base, y: base, z: base, duration: T(.6), ease: "elastic.out(1,.4)" });
+  gsap.fromTo(m.mesh.material, { emissiveIntensity: .75 }, { emissiveIntensity: m === selected ? .18 : 0, duration: T(1.1) });
+}
+
+const arcs = [];
+function clearArcs() { arcs.forEach(a => { gsap.killTweensOf(a.state); scene.remove(a.mesh, a.dot); a.mesh.geometry.dispose(); a.mesh.material.dispose(); }); arcs.length = 0; }
+function drawArcs(m) {
+  clearArcs();
+  m.relatedModules.map(p => BY[p]).filter(Boolean).forEach((t, k) => {
+    const a = m.anchor, b = t.anchor, ang = Math.acos(clamp(a.dot(b), -1, 1)), pts = [];
+    const qa = new THREE.Quaternion().setFromUnitVectors(a, b), qi = new THREE.Quaternion(), q = new THREE.Quaternion();
+    for (let i = 0; i <= 64; i++) { const s = i / 64; q.slerpQuaternions(qi, qa, s); pts.push(a.clone().applyQuaternion(q).multiplyScalar(1.02 + (.06 + .32 * ang / Math.PI) * Math.sin(Math.PI * s))); }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const geo = new THREE.TubeGeometry(curve, 96, .0028, 6, false);
+    const mat = new THREE.MeshBasicMaterial({ color: t.color.clone().offsetHSL(0, .15, .12), transparent: true, opacity: atlasModule === m ? .4 : .95, depthWrite: false });
+    const mesh = new THREE.Mesh(geo, mat); geo.setDrawRange(0, 0);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(.009, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    dot.visible = false; scene.add(mesh, dot);
+    const total = geo.index.count, state = { p: 0, d: 0 };
+    gsap.to(state, { p: 1, duration: T(1.1), delay: T(.9 + k * .12), ease: "power2.inOut", onUpdate() { geo.setDrawRange(0, Math.floor(total * state.p / 6) * 6); },
+      onComplete() { dot.visible = true; gsap.to(state, { d: 1, duration: 2.4 + ang, repeat: -1, ease: "none", onUpdate() { dot.position.copy(curve.getPointAt(state.d)); } }); } });
+    arcs.push({ mesh, dot, state });
+  });
+}
+
+/* =====================================================================
+   ATLAS: inside an opened module, its sub-modules and their applications
+   The data sits in <script id="atlas-data">, which pipeline/build_globe.py fills
+   from the knowledge databases. Without it the globe still works, minus the sub-modules and applications.
+   ===================================================================== */
+const ATLAS = { ready: false, S: [], apps: [], byName: new Map(), modules: {}, releases: [], generated: "" };
+async function loadAtlas() {
+  const raw = (document.getElementById("atlas-data")?.textContent || "").trim();
+  if (!raw || !("DecompressionStream" in window)) return false;
+  const bin = atob(raw), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const d = JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  Object.assign(ATLAS, { S: d.strings, releases: d.releases, generated: d.generated, modules: d.modules, public: !!d.public });
+  ATLAS.apps = d.apps.map(([name, mod, sub, mask, fields, removed, refs]) => d.public
+    ? { name, mod, sub: d.strings[sub], mask, fields: { length: fields[0] }, counts: fields, removed: [], refs: [] }
+    : { name, mod, sub: d.strings[sub], mask, fields, removed, refs: refs.map(i => d.strings[i]) });
+  ATLAS.apps.forEach(a => ATLAS.byName.set(a.name, a));
+  ATLAS.ready = true;
+  return true;
+}
+const niceSub = s => s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+const WHITE = new THREE.Color(0xffffff), GREY = new THREE.Color(0x2a3346);
+const tintOf = m => !activeCategory || m.category === activeCategory ? m.color : m.color.clone().lerp(GREY, .78);
+const RCITY = 1 + CONFIG.LAND_HEIGHT + .0016;
+
+function buildAtlas(m) {
+  if (m.atlas) return m.atlas;
+  const rnd = mulberry32((hash(m.prefix) ^ CONFIG.SEED) >>> 0);
+  const subs = (ATLAS.modules[m.prefix] || []).map(([s, ids]) => ({ name: niceSub(ATLAS.S[s] || "Core"), apps: ids.map(i => ATLAS.apps[i]) }))
+    .filter(p => p.apps.length).sort((a, b) => b.apps.length - a.apps.length || a.name.localeCompare(b.name));
+  const room = Math.max(1, Math.floor(m.cells.length / 2));   // every sub-module keeps about two cells at least
+  if (subs.length > room) { const rest = subs.splice(room - 1); subs.push({ name: "Other sub-modules", apps: rest.flatMap(s => s.apps), merged: rest.map(s => s.name) }); }
+  const A = m.atlas = { subs, cities: [], cellProv: new Map() };
+  if (!subs.length) return A;
+  const cells = m.cells, inMod = c => owner[c] === m.idx, total = subs.reduce((s, p) => s + p.apps.length, 0);
+
+  // 1. seeds: the largest sub-module in the heart of the module, the rest as far apart as possible
+  subs.forEach((p, k) => {
+    let best = cells[0], bd = -Infinity;
+    for (const c of cells) {
+      if (A.cellProv.has(c)) continue;
+      let d = Infinity;
+      if (k === 0) d = V[c].dot(m.center); else for (let j = 0; j < k; j++) d = Math.min(d, 1 - V[c].dot(V[subs[j].seed]));
+      if (d > bd) { bd = d; best = c; }
+    }
+    Object.assign(p, { idx: k, seed: best, cells: [best], target: Math.max(1, Math.round(cells.length * p.apps.length / total)),
+      frontier: new Set(NEIGH[best].filter(inMod)) });
+    A.cellProv.set(best, k);
+  });
+  // 2. grow: always extend the sub-module furthest behind its share of the applications
+  for (;;) {
+    let best = null, ratio = Infinity;
+    for (const p of subs) {
+      if (p.cells.length >= p.target) continue;
+      for (const c of p.frontier) if (A.cellProv.has(c)) p.frontier.delete(c);
+      if (!p.frontier.size) continue;
+      const r = p.cells.length / p.target; if (r < ratio) { ratio = r; best = p; }
+    }
+    if (!best) break;
+    let pick = -1, ps = Infinity;
+    for (const c of best.frontier) { const s = Math.acos(clamp(V[c].dot(V[best.seed]), -1, 1)) * (1 + CELL_NOISE[c] * .5); if (s < ps) { ps = s; pick = c; } }
+    A.cellProv.set(pick, best.idx); best.cells.push(pick); best.frontier.delete(pick);
+    for (const n of NEIGH[pick]) if (inMod(n) && !A.cellProv.has(n)) best.frontier.add(n);
+  }
+  for (let changed = true; changed;) {   // cells nobody reached join a neighbouring sub-module
+    changed = false;
+    for (const c of cells) if (!A.cellProv.has(c)) {
+      const n = NEIGH[c].find(x => A.cellProv.has(x));
+      if (n !== undefined) { const k = A.cellProv.get(n); A.cellProv.set(c, k); subs[k].cells.push(c); changed = true; }
+    }
+  }
+  for (const c of cells) if (!A.cellProv.has(c)) { A.cellProv.set(c, 0); subs[0].cells.push(c); }
+
+  // 3. colours: neighbouring sub-modules never share a shade of the module's colour
+  const SHADES = [[0, 0, 0], [.035, .06, .11], [-.03, -.03, -.1], [.07, 0, .04], [-.06, .06, .05], [.015, -.06, -.15], [-.015, .08, .17]];
+  subs.forEach(p => {
+    const used = new Set();
+    for (const c of p.cells) for (const n of NEIGH[c]) { const k = A.cellProv.get(n); if (k !== undefined && k !== p.idx && subs[k].shade !== undefined) used.add(subs[k].shade); }
+    p.shade = SHADES.findIndex((_, i) => !used.has(i)); if (p.shade < 0) p.shade = p.idx % SHADES.length;
+    const [h, s, l] = SHADES[p.shade]; p.color = m.color.clone().offsetHSL(h, s, l); p.css = "#" + p.color.getHexString();
+    const mean = new THREE.Vector3(); p.cells.forEach(c => mean.add(V[c])); mean.normalize();
+    p.anchor = V[p.cells.reduce((b, c) => V[c].dot(mean) > V[b].dot(mean) ? c : b, p.cells[0])].clone();
+  });
+  const base = m.baseColors, tgt = new Float32Array(base);
+  for (const [c, k] of A.cellProv) {
+    const [s, e] = m.cellVerts.get(c), col = subs[k].color;
+    for (let v = s; v < e; v++) { tgt[v * 3] = base[v * 3] * col.r; tgt[v * 3 + 1] = base[v * 3 + 1] * col.g; tgt[v * 3 + 2] = base[v * 3 + 2] * col.b; }
+  }
+  A.tgtColors = tgt;
+
+  // 4. sub-module borders: dashed, like on a printed map
+  const RB = 1 + CONFIG.LAND_HEIGHT + .0012, seg = [];
+  for (const c of cells) { const poly = POLYS[c]; for (let k = 0; k < poly.length; k++) {
+    const o = (EDGE_CELLS.get(edgeKey(poly[k], poly[(k + 1) % poly.length])) || []).find(x => x !== c);
+    if (o === undefined || o < c || owner[o] !== m.idx || A.cellProv.get(o) === A.cellProv.get(c)) continue;
+    const a = CENTERS[poly[k]], b = CENTERS[poly[(k + 1) % poly.length]];
+    seg.push(a.x * RB, a.y * RB, a.z * RB, b.x * RB, b.y * RB, b.z * RB);
+  } }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
+  A.borders = new THREE.LineSegments(lg, new THREE.LineDashedMaterial({ color: 0x0b1424, dashSize: .007, gapSize: .0045, transparent: true, opacity: 0 }));
+  A.borders.computeLineDistances();
+
+  // 5. applications: well spread inside their sub-module (best-candidate sampling); key applications are gold
+  const pointIn = c => { const poly = POLYS[c], k = Math.floor(rnd() * poly.length); let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } u *= .8; v *= .8;
+    return V[c].clone().multiplyScalar(1 - u - v).addScaledVector(CENTERS[poly[k]], u).addScaledVector(CENTERS[poly[(k + 1) % poly.length]], v).normalize(); };
+  const maxF = Math.max(1, ...subs.flatMap(p => p.apps.map(a => a.fields.length)));
+  const order = subs.flatMap(p => p.apps.map(app => ({ app, prov: p, capital: m.keyApps.has(app.name) })))
+    .sort((a, b) => b.capital - a.capital || b.app.fields.length - a.app.fields.length || a.app.name.localeCompare(b.app.name));
+  order.forEach((city, i) => {
+    let best = null, bd = -1;
+    for (let t = 0; t < 14; t++) {
+      const q = pointIn(city.prov.cells[Math.floor(rnd() * city.prov.cells.length)]);
+      let md = 4; for (let j = 0; j < i; j++) { const d = 1 - q.dot(order[j].p); if (d < md) md = d; }
+      if (md > bd) { bd = md; best = q; }
+    }
+    Object.assign(city, { i, p: best, r: .0024 + .0034 * Math.sqrt(city.app.fields.length / maxF) + (city.capital ? .0014 : 0), sx: 0, sy: 0, front: false });
+  });
+  A.cities = order;
+  const disc = new THREE.CircleGeometry(1, 18), mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), sc = new THREE.Vector3();
+  A.ring = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: 0x0b1424, transparent: true, opacity: 0, depthWrite: false }), order.length);
+  A.dots = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }), order.length);
+  A.ring.renderOrder = 1; A.dots.renderOrder = 2;
+  A.setDot = (city, on) => {
+    q.setFromUnitVectors(Z, city.p); const k = on ? 1.7 : 1;
+    mtx.compose(city.p.clone().multiplyScalar(RCITY), q, sc.setScalar(city.r * 1.6 * k)); A.ring.setMatrixAt(city.i, mtx);
+    mtx.compose(city.p.clone().multiplyScalar(RCITY + .0003), q, sc.setScalar(city.r * k)); A.dots.setMatrixAt(city.i, mtx);
+    A.dots.setColorAt(city.i, new THREE.Color(on ? 0x8FD3FF : city.capital ? 0xFFE7A3 : 0xF4F7FC));
+    A.ring.instanceMatrix.needsUpdate = A.dots.instanceMatrix.needsUpdate = true; A.dots.instanceColor.needsUpdate = true;
+  };
+  order.forEach(c => A.setDot(c, false));
+  A.layer = new THREE.Group(); A.layer.add(A.borders, A.ring, A.dots); A.layer.visible = false; m.group.add(A.layer);
+  return A;
+}
+
+let atlasModule = null, activeCity = null, hoveredCity = null, hitPoint = null;
+const atlasLayer = $("#atlasLabels");
+const beacon = new THREE.Mesh(new THREE.RingGeometry(.72, 1, 40), new THREE.MeshBasicMaterial({ color: 0x8FD3FF, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+beacon.visible = false; beacon.renderOrder = 3;
+
+function applyMix(m) {
+  const A = m.atlas, t = m.mix.t, attr = m.mesh.geometry.attributes.color, base = m.baseColors, tgt = A.tgtColors, arr = attr.array;
+  for (let i = 0; i < base.length; i++) arr[i] = base[i] + (tgt[i] - base[i]) * t;
+  attr.needsUpdate = true;
+  m.mesh.material.color.copy(tintOf(m)).lerp(WHITE, t);
+  A.borders.material.opacity = .65 * t; A.dots.material.opacity = t; A.ring.material.opacity = .85 * t;
+}
+function enterAtlas(m) {
+  if (!ATLAS.ready || atlasModule === m) return;
+  exitAtlas();
+  const A = buildAtlas(m); if (!A.subs.length) return;
+  atlasModule = m; A.layer.visible = true;
+  atlasLayer.innerHTML = "";
+  A.subs.forEach(p => { const el = document.createElement("div"); el.className = "plabel"; el.textContent = p.name; el.style.visibility = "hidden";
+    p.fs = Math.round(clamp(8.5 + Math.sqrt(p.cells.length) * 1.5, 10.5, 17)); el.style.fontSize = p.fs + "px"; p.el = el; p.vis = false; atlasLayer.appendChild(el); });
+  A.cities.forEach(c => { const el = document.createElement("div"); el.className = "clabel" + (c.capital ? " cap" : ""); el.textContent = c.app.name; el.dataset.i = c.i;
+    el.style.visibility = "hidden"; c.el = el; c.vis = false; atlasLayer.appendChild(el); });
+  gsap.killTweensOf(m.mix);
+  gsap.to(m.mix, { t: 1, duration: T(.9), delay: T(.45), ease: "power2.out", onUpdate: () => applyMix(m) });
+}
+function exitAtlas() {
+  const m = atlasModule; if (!m) return;
+  setActiveCity(null); atlasModule = null; hoveredCity = null; atlasLayer.innerHTML = "";
+  gsap.killTweensOf(m.mix);
+  gsap.to(m.mix, { t: 0, duration: T(.45), onUpdate: () => applyMix(m), onComplete: () => { if (atlasModule !== m) m.atlas.layer.visible = false; } });
+}
+function setActiveCity(city) {
+  const A = atlasModule?.atlas;
+  if (activeCity && activeCity !== city) { activeCity.el?.classList.remove("on"); A?.setDot(activeCity, false); }
+  activeCity = city;
+  if (city && A) {
+    A.setDot(city, true); city.el?.classList.add("on");
+    beacon.position.copy(city.p).multiplyScalar(RCITY + .0006); beacon.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), city.p);
+    atlasModule.group.add(beacon); beacon.visible = true;
+  } else { beacon.visible = false; beacon.removeFromParent(); }
+}
+// distance that fits the whole opened module in view
+const atlasDistance = m => (ATLAS.ready && m.atlas?.subs.length ? clamp(1.1 + m.radius * 2.5, 1.45, CONFIG.FOCUS_DISTANCE) : CONFIG.FOCUS_DISTANCE) * fit();
+const provinceAt = (m, v) => { let best = m.cells[0], bd = -2; for (const c of m.cells) { const d = V[c].dot(v); if (d > bd) { bd = d; best = c; } } return m.atlas.subs[m.atlas.cellProv.get(best)]; };
+function cityAt(x, y) {
+  const m = atlasModule; if (!m || m.mix.t < .5) return null;
+  let best = null, bd = 13 * 13;
+  for (const c of m.atlas.cities) if (c.front) { const d = (c.sx - x) ** 2 + (c.sy - y) ** 2; if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+
+// every frame while a module is open: place sub-module and application names, no overlaps, nothing over the horizon
+function updateAtlas() {
+  const m = atlasModule; if (!m) return;
+  const A = m.atlas, W = innerWidth, H = innerHeight, sc = m.group.scale.x, dist = camera.position.length() / fit();
+  const show = m.mix.t > .5, near = dist < Math.max(CONFIG.ATLAS_LABEL_DISTANCE, atlasDistance(m) / fit() + .08), horizon = sc * (1 + CONFIG.LAND_HEIGHT) + .015, placed = [];
+  // a sub-module's name only shows when the sub-module is wide enough on screen to hold it
+  const cellPx = Math.sqrt(4 * Math.PI / N) * H / (2 * Math.tan(camera.fov * D2R / 2) * Math.max(.05, camera.position.length() - 1.06));
+  const clash = r => placed.some(p => !(r.r < p.l || r.l > p.r || r.b < p.t || r.t > p.b));
+  const setVis = (o, v) => { if (o.vis !== v) { o.vis = v; o.el.style.visibility = v ? "visible" : "hidden"; } };
+  for (const c of A.cities) {
+    proj.copy(c.p).multiplyScalar(sc * RCITY).project(camera);
+    c.sx = (proj.x + 1) / 2 * W; c.sy = (1 - proj.y) / 2 * H; c.front = show && c.p.dot(camera.position) > horizon;
+  }
+  if (activeCity?.front) {   // the open application always keeps its name
+    const c = activeCity, fs = c.capital ? 12.5 : 11, x = c.sx + 8, w = c.app.name.length * fs * .62 + 8;
+    c.el.style.transform = `translate(${x.toFixed(1)}px,${c.sy.toFixed(1)}px) translate(0,-50%)`; placed.push({ l: x - 2, r: x + w, t: c.sy - fs, b: c.sy + fs }); setVis(c, true);
+  }
+  for (const p of A.subs) {
+    let vis = false;
+    if (show && p.name.length * p.fs * .74 < Math.sqrt(p.cells.length) * cellPx * 1.5 && p.anchor.dot(camera.position) > horizon) {
+      proj.copy(p.anchor).multiplyScalar(sc * RCITY).project(camera);
+      const x = (proj.x + 1) / 2 * W, y = (1 - proj.y) / 2 * H, w = p.name.length * p.fs * .74 + 8, h = p.fs * 1.3;
+      const r = { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
+      if (r.l > 0 && r.r < W && r.t > 0 && r.b < H && !clash(r)) { placed.push(r); vis = true; p.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; }
+    }
+    setVis(p, vis);
+  }
+  let shown = 0;
+  for (const c of A.cities) {
+    if (c === activeCity && c.front) continue;
+    let vis = false;
+    if (c.front && (near || c.capital) && shown < CONFIG.CITY_LABELS) {
+      const fs = c.capital ? 12.5 : 11, x = c.sx + 7, w = c.app.name.length * fs * .62 + 8, h = fs * 1.3;
+      const r = { l: x - 2, r: x + w, t: c.sy - h / 2, b: c.sy + h / 2 };
+      if (r.l > 0 && r.r < W && r.t > 0 && r.b < H && !clash(r)) { placed.push(r); vis = true; shown++; c.el.style.transform = `translate(${x.toFixed(1)}px,${c.sy.toFixed(1)}px) translate(0,-50%)`; }
+    }
+    setVis(c, vis);
+  }
+}
+atlasLayer.addEventListener("click", e => {
+  const el = e.target.closest(".clabel"); if (el && atlasModule) openCity(atlasModule.atlas.cities[+el.dataset.i].app);
+});
+
+/* =====================================================================
+   PASSPORT PANEL
+   ===================================================================== */
+const VISIT_KEY = "transact-globe.visited";
+const visited = new Set(JSON.parse(localStorage.getItem(VISIT_KEY) || "[]").filter(p => BY[p]));
+function updateVisited(pop) {
+  $("#visitedCount").textContent = `${visited.size}/${MODULES.length}`;
+  const c = 2 * Math.PI * 16, ring = $("#ring");
+  ring.style.strokeDasharray = c; ring.style.strokeDashoffset = c * (1 - visited.size / MODULES.length);
+  if (pop) { const v = $("#visited"); v.classList.remove("pop"); void v.offsetWidth; v.classList.add("pop"); }
+}
+
+function hash(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+function flagSVG(m, small) {
+  const c = new THREE.Color(m.css), light = "#" + c.clone().lerp(new THREE.Color("#ffffff"), .45).getHexString(), dark = "#" + c.clone().lerp(new THREE.Color("#0b1220"), .45).getHexString();
+  const pattern = [
+    `<rect width="120" height="27" fill="${light}"/><rect y="27" width="120" height="26" fill="${m.css}"/><rect y="53" width="120" height="27" fill="${dark}"/>`,
+    `<rect width="120" height="80" fill="${m.css}"/><rect width="40" height="80" fill="${dark}"/><rect x="40" width="10" height="80" fill="${light}"/>`,
+    `<rect width="120" height="80" fill="${dark}"/><path d="M0 80 L120 0 L120 22 L33 80Z" fill="${m.css}"/><path d="M0 62 L93 0 L105 0 L0 70Z" fill="${light}"/>`,
+    `<rect width="120" height="80" fill="${m.css}"/><rect x="30" width="14" height="80" fill="${light}"/><rect y="33" width="120" height="14" fill="${light}"/>`,
+  ][hash(m.prefix) % 4];
+  const text = small ? "" : `<circle cx="78" cy="40" r="22" fill="#0b1220" opacity=".78"/><text x="78" y="47.5" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="21" fill="#fff">${esc(m.prefix)}</text>`;
+  return `<svg viewBox="0 0 120 80" aria-hidden="true" preserveAspectRatio="xMidYMid slice">${pattern}${text}</svg>`;
+}
+const PFX_RE = new RegExp(`\\b(${MODULES.map(m => m.prefix).join("|")})\\b`, "g");
+const stepModules = s => [...new Set([...s.matchAll(PFX_RE)].map(x => x[1]))];
+const stepHTML = s => esc(s).replace(PFX_RE, p => `<span class="mod" style="--c:${BY[p].css}">${p}</span>`);
+function stampSVG(m) {
+  const date = new Date().toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="${m.css}" stroke-width="2.4"><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="37" stroke-dasharray="2 3"/></g>
+    <path id="sa" d="M50 50 m-30 0 a30 30 0 1 1 60 0" fill="none"/><text font-family="Inter,system-ui" font-weight="800" font-size="9.5" fill="${m.css}" letter-spacing="1.6"><textPath href="#sa" startOffset="50%" text-anchor="middle">VISITED</textPath></text>
+    <text x="50" y="58" text-anchor="middle" font-family="Inter,system-ui" font-weight="800" font-size="22" fill="${m.css}">${esc(m.prefix)}</text>
+    <text x="50" y="74" text-anchor="middle" font-family="Inter,system-ui" font-weight="600" font-size="7" fill="${m.css}">${esc(date)}</text></svg>`;
+}
+function provincesHTML(m, A) {
+  if (!ATLAS.ready) return `<section><h3>Sub-modules and applications</h3><p class="none-note">This copy of the page has no application data. Run <code>py -3 pipeline/build_globe.py</code> to add every application and its help text.</p></section>`;
+  if (!A) return "";
+  return `<section id="provs"><h3>Sub-modules and applications</h3><p class="sub">Every sub-module of ${esc(m.prefix)} with its applications, as drawn on the map. Pick an application to ${ATLAS.public ? "open it" : "read its help text"}.</p>
+    <input class="pq" id="pq" type="search" placeholder="Find an application in ${esc(m.prefix)}" aria-label="Find an application in ${esc(m.name)}" autocomplete="off">
+    <p class="none-note" id="pqNone" hidden>No application in ${esc(m.prefix)} matches.</p>
+    <div class="provs">${A.subs.map(p => `<details data-p="${p.idx}" style="--pc:${p.css}"${A.subs.length <= 2 ? " open" : ""}><summary><i></i>${esc(p.name)}<small>${p.apps.length}</small></summary>
+      ${p.merged ? `<p class="sub">${esc(p.merged.join(", "))}</p>` : ""}
+      <div class="towns">${[...p.apps].sort((x, y) => x.name.localeCompare(y.name)).map(a => `<button class="town${m.keyApps.has(a.name) ? " cap" : ""}" data-app="${esc(a.name)}"><code>${esc(a.name)}</code><small>${a.fields.length}</small></button>`).join("")}</div></details>`).join("")}</div></section>`;
+}
+const KIND = ["", "SV", "MV", "MV group"];
+function cityHTML(a) {
+  const home = selected, m = BY[a.mod], city = m?.atlas?.cities.find(c => c.app === a), prov = city?.prov, S = ATLAS.S, f = a.fields;
+  const purpose = m?.keyApps.get(a.name) || home?.keyApps.get(a.name);
+  const shown = a.mask & 2 ? ATLAS.releases[ATLAS.releases.length - 1] : ATLAS.releases[0];
+  const rels = ATLAS.releases.map((r, i) => `<span class="rel${a.mask & (1 << i) ? " on" : ""}" title="${a.mask & (1 << i) ? "In" : "Not in"} ${r}">${r}</span>`).join("");
+  const rows = ATLAS.public ? "" : f.map(([pos, name, alias, ty, mand, de, kind, jbc, nw]) => `<li><span class="p">${pos}</span>
+    <div><code>${esc(name)}</code>${jbc ? `<span class="alt">jBC ${esc(jbc)}</span>` : ""}${alias ? `<span class="alt">Java ${esc(alias)}</span>` : ""}</div>
+    <div class="badges">${mand ? `<i class="bdg m">Mandatory</i>` : ""}${kind ? `<i class="bdg${kind >= 2 ? " mv" : ""}" title="${kind === 1 ? "Single value" : "Multi-value"}">${KIND[kind]}</i>` : ""}${nw ? `<i class="bdg new" title="Not in R23">New in R25</i>` : ""}${S[ty] ? `<i class="bdg">${esc(S[ty])}</i>` : ""}</div>
+    <p class="d${S[de] ? "" : " none"}">${S[de] ? esc(S[de]) : "No description captured."}</p></li>`).join("");
+  return `
+  <button class="back" id="back">${home ? flagSVG(home, true) : ""}<span>Back to ${esc(home ? home.name : "the globe")}</span></button>
+  <header class="ct-head" style="--c:${prov?.css || m?.css || "#8FD3FF"}">
+    <div class="ct-icon" aria-hidden="true"></div>
+    <div><small>${prov ? `Application in the ${esc(prov.name)} sub-module of ${esc(m.name)}` : `Application of module ${esc(a.mod)}`}</small>
+      <h2 id="ppName"><code>${esc(a.name)}</code></h2>
+      <div class="rels">${rels}${purpose ? `<span class="rel cap">Key application</span>` : ""}</div></div>
+  </header>
+  ${purpose ? `<p class="about">${esc(purpose)}</p>` : ""}
+  ${ATLAS.public ? `<div class="stats" style="margin-top:16px">
+    <div><b>${a.counts[0]}</b><span>fields</span></div>
+    <div><b>${a.counts[1]}</b><span>mandatory</span></div>
+    <div><b>${a.counts[2]}</b><span>multi-value</span></div>
+    <div><b>${a.counts[3]}</b><span>new in R25</span></div>
+  </div>
+  <section><h3>Help text</h3><p class="sub">This public edition shows where each application sits and how big it is. The field-by-field help text is not included.</p></section>` : `<div class="stats" style="margin-top:16px">
+    <div><b>${f.length}</b><span>fields</span></div>
+    <div><b>${f.filter(x => x[4]).length}</b><span>mandatory</span></div>
+    <div><b>${f.filter(x => x[6] >= 2).length}</b><span>multi-value</span></div>
+    <div><b>${f.filter(x => x[8]).length}</b><span>new in R25</span></div>
+  </div>
+  <section><h3>Help text</h3><p class="sub">Every field in record order, from the ${shown} knowledge database.</p>
+    <div class="ftools"><input id="fq" type="search" placeholder="Filter by field name, jBC name or description" aria-label="Filter the fields" autocomplete="off">
+      <div class="seg" role="group" aria-label="Show"><button data-f="all" aria-pressed="true">All fields</button><button data-f="m" aria-pressed="false">Mandatory</button><button data-f="mv" aria-pressed="false">Multi-value</button></div></div>
+    <ol class="flist" id="flist">${rows}</ol><p class="none-note" id="fnone" hidden>No field matches the filter.</p></section>`}
+  ${a.removed.length ? `<section><h3>Removed in R25</h3><p class="sub">Fields that R23 has and R25 no longer has.</p><div class="gone-list">${a.removed.map(n => `<code>${esc(n)}</code>`).join("")}</div></section>` : ""}
+  ${a.refs.length ? `<section><h3>In the skills</h3><p class="sub">Skill files that name this application.</p><ul class="refs">${a.refs.map(r => `<li>${esc(r)}</li>`).join("")}</ul></section>` : ""}
+  ${ATLAS.public ? "" : `<section><a class="helpdoc" href="Temenos-Skills-HelpDoc.html#app/${encodeURIComponent(a.name)}" target="_blank" rel="noopener">Open ${esc(a.name)} in the HelpDoc</a>
+    <p class="sub" style="margin-top:6px">Opens when Temenos-Skills-HelpDoc.html is in the same folder as this page.</p></section>`}`;
+}
+function passportHTML(m) {
+  const rank = RANKED.indexOf(m) + 1, A = ATLAS.ready && buildAtlas(m).subs.length ? m.atlas : null;
+  return `
+  <header class="pp-head">
+    <div class="emblem">${flagSVG(m)}</div>
+    <div class="pp-id"><small>Passport of the module</small><h2 id="ppName">${esc(m.name)}</h2><span class="tag" style="--c:${m.catCss}">${esc(m.category)}</span></div>
+    <div class="stamp" id="stamp">${stampSVG(m)}</div>
+  </header>
+  <div class="stats">
+    <div><b data-count="${m.featureCount}">0</b><span>features</span></div>
+    ${A ? `<div><b data-count="${A.cities.length}">0</b><span>applications</span></div>
+    <div><b data-count="${A.subs.length}">0</b><span>sub-modules</span></div>`
+    : `<div><b data-count="${m.applications.length}">0</b><span>key applications</span></div>
+    <div><b data-count="${m.relatedModules.length}">0</b><span>related modules</span></div>`}
+    <div><b>#<i data-count="${rank}">0</i></b><span>by size, of ${MODULES.length}</span></div>
+  </div>
+  <section><h3>About this module</h3><p class="about">${esc(m.description)}</p></section>
+  <section><h3>Key applications</h3><p class="sub">Marked in gold on the map. Open one to see what it does.</p>
+    <div class="cities">${m.applications.map(([a, p]) => `<div class="city"><button class="ctoggle" aria-expanded="false"><code>${esc(a)}</code></button>
+      <div class="cbody"><p>${esc(p)}</p>${ATLAS.byName.has(a) ? `<button class="readhelp" data-app="${esc(a)}">${ATLAS.public ? "Open the application" : "Read the help text"}</button>` : ""}</div></div>`).join("")}</div></section>
+  ${provincesHTML(m, A)}
+  <section><h3>Landmarks</h3><p class="sub">What this module is known for.</p>
+    <div class="chips">${m.keyFeatures.map((f, i) => { const c = new THREE.Color(m.css).offsetHSL((i - m.keyFeatures.length / 2) * .025, .05, .08 - (i % 3) * .06);
+      return `<span class="chip" style="--c:#${c.getHexString()}">${esc(f)}</span>`; }).join("")}</div></section>
+  <section><h3>Trade routes</h3><p class="sub">The modules it works with. Pick one to travel there.</p>
+    <div class="routes">${m.relatedModules.filter(p => BY[p]).map(p => `<button class="route" data-go="${p}">${flagSVG(BY[p], true)}<b>${p}</b>${esc(BY[p].name)}</button>`).join("")}</div></section>
+  <section><h3>A day in this module</h3><p class="sub">A typical business flow, step by step.</p>
+    <button class="play" id="play"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><span>Play the day</span></button>
+    <ol class="timeline" id="timeline"><span class="fill" id="fill"></span>${m.typicalFlow.map((s, i) => `<li data-n="${i + 1}">${stepHTML(s)}</li>`).join("")}</ol></section>`;
+}
+
+const passport = $("#passport"), page = $("#page"), book = $("#book");
+let playToken = 0, returnFocus = null;
+function fillPassport(m) {
+  page.innerHTML = passportHTML(m); page.scrollTop = 0;
+  book.style.setProperty("--c", m.css);
+  page.querySelectorAll("[data-count]").forEach(el => { const o = { v: 0 }; gsap.to(o, { v: +el.dataset.count, duration: T(1.2), ease: "power2.out", delay: .2, onUpdate: () => el.textContent = Math.round(o.v) }); });
+  page.querySelectorAll(".ctoggle").forEach(b => b.onclick = () => { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", open); b.parentElement.classList.toggle("open", open); });
+  page.querySelectorAll("[data-app]").forEach(b => b.onclick = () => openCity(b.dataset.app));
+  const pq = $("#pq");
+  if (pq) pq.oninput = () => {
+    const q = pq.value.trim().toUpperCase(); let any = false;
+    page.querySelectorAll("#provs details").forEach(d => {
+      let hit = 0; d.querySelectorAll(".town").forEach(b => { const ok = !q || b.dataset.app.includes(q); b.hidden = !ok; hit += ok; });
+      d.hidden = !hit; if (q) d.open = hit > 0; any ||= hit > 0;
+    });
+    $("#pqNone").hidden = any;
+  };
+  page.querySelectorAll("[data-go]").forEach(b => b.onclick = () => openModule(BY[b.dataset.go], { flip: true }));
+  $("#play").onclick = () => playDay(m);
+  const st = $("#stamp");
+  if (!visited.has(m.prefix)) {
+    visited.add(m.prefix); localStorage.setItem(VISIT_KEY, JSON.stringify([...visited]));
+    setTimeout(() => { st.classList.add("thud"); book.classList.remove("shake"); void book.offsetWidth; book.classList.add("shake"); updateVisited(true); }, reduceMotion ? 0 : 650);
+  } else st.classList.add("shown");
+}
+async function playDay(m) {
+  const token = ++playToken, items = [...page.querySelectorAll("#timeline li")], fill = $("#fill"), btn = $("#play");
+  btn.querySelector("span").textContent = "Playing…"; btn.disabled = true;
+  items.forEach(li => li.classList.remove("now", "done"));
+  for (let i = 0; i < items.length; i++) {
+    if (token !== playToken || !selected) return;
+    items.forEach((li, j) => { li.classList.toggle("now", j === i); li.classList.toggle("done", j < i); });
+    fill.style.height = (items[i].offsetTop + 14) + "px";
+    items[i].scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    stepModules(m.typicalFlow[i]).forEach(p => pulse(BY[p]));
+    await new Promise(r => setTimeout(r, reduceMotion ? 700 : 1500));
+  }
+  if (token !== playToken) return;
+  items.forEach(li => { li.classList.remove("now"); li.classList.add("done"); });
+  btn.querySelector("span").textContent = "Play again"; btn.disabled = false;
+}
+
+let panelView = "passport", turnToken = 0;
+function turnPage(render, flip) {
+  const token = ++turnToken;
+  if (flip && passport.classList.contains("open") && !reduceMotion) {
+    page.classList.remove("flip-in"); page.classList.add("flip-out");
+    setTimeout(() => { if (token !== turnToken) return; page.classList.remove("flip-out"); render(); page.classList.add("flip-in"); }, 320);
+  } else render();
+}
+function setWide(wide) { if (passport.classList.contains("wide") !== wide) { passport.classList.toggle("wide", wide); shiftView(true); } }
+function openModule(m, { flip = false, showPage = true } = {}) {
+  if (!m) return;
+  playToken++;
+  const wasOpen = passport.classList.contains("open");
+  if (!wasOpen) returnFocus = document.activeElement;
+  if (selected && selected !== m) { setLift(selected, 1); setGlow(selected, 0); selected.label.classList.remove("sel"); }
+  selected = m; setLift(m, CONFIG.SELECT_LIFT, .7); setGlow(m, .18); m.label.classList.add("sel");
+  enterAtlas(m);
+  flyTo(atlasModule === m ? m.center : m.anchor, atlasDistance(m));
+  drawArcs(m);
+  closeResults();
+  if (showPage) { panelView = "passport"; setWide(false); turnPage(() => fillPassport(m), wasOpen && flip); }
+  passport.classList.add("open"); passport.setAttribute("aria-hidden", "false"); document.body.classList.add("panel-open");
+  shiftView(true);
+  if (!wasOpen) setTimeout(() => $("#close").focus({ preventScroll: true }), 80);
+}
+function openCity(app) {
+  const a = typeof app === "string" ? ATLAS.byName.get(app) : app; if (!a) return;
+  const m = BY[a.mod];
+  if (m && selected !== m) openModule(m, { showPage: false });
+  else if (!selected) return;
+  const city = atlasModule?.atlas.cities.find(c => c.app === a) || null;
+  setActiveCity(city);
+  if (city) flyTo(city.p, Math.min(CONFIG.CITY_FOCUS_DISTANCE, atlasDistance(atlasModule) / fit()) * fit(), 1.3);
+  closeResults();
+  const flip = passport.classList.contains("open");
+  panelView = "city"; setWide(true);
+  turnPage(() => { page.innerHTML = cityHTML(a); page.scrollTop = 0; wireCity(a); }, flip);
+}
+function wireCity(a) {
+  $("#back").onclick = backToPassport;
+  const lis = [...page.querySelectorAll("#flist li")], fq = $("#fq"), S = ATLAS.S; let mode = "all";
+  if (!fq) return;
+  const apply = () => {
+    const q = fq.value.trim().toLowerCase(); let n = 0;
+    a.fields.forEach((x, i) => {
+      const ok = (!q || `${x[1]} ${x[7]} ${x[2]} ${S[x[5]]}`.toLowerCase().includes(q)) && (mode === "all" || (mode === "m" && x[4]) || (mode === "mv" && x[6] >= 2));
+      lis[i].hidden = !ok; n += ok;
+    });
+    $("#fnone").hidden = n > 0;
+  };
+  fq.oninput = apply;
+  page.querySelectorAll(".seg button").forEach(b => b.onclick = () => { mode = b.dataset.f; page.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); apply(); });
+}
+function backToPassport() {
+  const m = selected; if (!m) return;
+  panelView = "passport"; setActiveCity(null); setWide(false);
+  turnPage(() => fillPassport(m), true);
+  flyTo(atlasModule === m ? m.center : m.anchor, atlasDistance(m), 1.2);
+}
+function showProvince(p) {
+  const go = () => { const d = page.querySelector(`#provs details[data-p="${p.idx}"]`); if (!d) return;
+    d.open = true; d.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" }); d.classList.remove("flash"); void d.offsetWidth; d.classList.add("flash"); };
+  if (panelView === "city") { backToPassport(); setTimeout(go, reduceMotion ? 50 : 420); } else go();
+}
+function closePassport() {
+  if (!passport.classList.contains("open")) return;
+  playToken++; turnToken++;
+  exitAtlas(); panelView = "passport"; passport.classList.remove("wide");
+  passport.classList.remove("open"); passport.setAttribute("aria-hidden", "true"); document.body.classList.remove("panel-open");
+  if (selected) { setLift(selected, 1); setGlow(selected, 0); selected.label.classList.remove("sel"); }
+  selected = null; clearArcs(); shiftView(false);
+  flyTo(camera.position.clone(), CONFIG.HOME_DISTANCE * fit(), 1.3);
+  if (returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
+}
+$("#close").onclick = closePassport;
+
+/* =====================================================================
+   SEARCH, LEGEND, LEADERBOARD
+   ===================================================================== */
+const search = $("#search"), results = $("#results");
+function closeResults() { results.classList.remove("open"); search.setAttribute("aria-expanded", "false"); }
+function findModules(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const rank = m => m.prefix.toLowerCase() === q ? 0 : m.prefix.toLowerCase().startsWith(q) ? 1 : m.name.toLowerCase().startsWith(q) ? 2 : 3;
+  return MODULES.filter(m => m.prefix.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q))
+    .sort((a, b) => rank(a) - rank(b) || b.featureCount - a.featureCount).slice(0, 8);
+}
+function findApps(q) {
+  q = q.trim().toUpperCase(); if (!ATLAS.ready || q.length < 2) return [];
+  const out = [];
+  for (const a of ATLAS.apps) { const i = a.name.indexOf(q); if (i >= 0) out.push([i === 0 ? 0 : 1, a]); }
+  return out.sort((x, y) => x[0] - y[0] || x[1].name.length - y[1].name.length || x[1].name.localeCompare(y[1].name)).slice(0, 8).map(x => x[1]);
+}
+search.addEventListener("input", () => {
+  const found = findModules(search.value).slice(0, 5), apps = findApps(search.value);
+  results.innerHTML = found.length || apps.length
+    ? found.map(m => `<li role="option"><button data-p="${m.prefix}"><span class="pfx-chip" style="--c:${m.css}">${m.prefix}</span>${esc(m.name)}<small>${m.featureCount} features</small></button></li>`).join("")
+      + apps.map(a => `<li role="option"><button data-app="${esc(a.name)}"><span class="pfx-chip" style="--c:${BY[a.mod]?.css || "#8FD3FF"}">${esc(a.mod)}</span><code style="font-family:var(--mono);font-size:12.5px">${esc(a.name)}</code><small>${a.fields.length} fields</small></button></li>`).join("")
+    : search.value.trim() ? `<li class="none">Nothing matches “${esc(search.value.trim())}”. Try a prefix such as AC, a word such as loans, or an application such as FUNDS.TRANSFER.</li>` : "";
+  const open = !!search.value.trim(); results.classList.toggle("open", open); search.setAttribute("aria-expanded", open);
+});
+search.addEventListener("keydown", e => {
+  const first = results.querySelector("button");
+  if (e.key === "ArrowDown" && first) { e.preventDefault(); first.focus(); }
+  if (e.key === "Enter" && first) { e.preventDefault(); first.click(); }
+});
+results.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; search.value = ""; b.dataset.app ? openCity(b.dataset.app) : openModule(BY[b.dataset.p]); });
+results.addEventListener("keydown", e => {
+  const bs = [...results.querySelectorAll("button")], i = bs.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") { e.preventDefault(); bs[Math.min(i + 1, bs.length - 1)]?.focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); i <= 0 ? search.focus() : bs[i - 1].focus(); }
+});
+
+$("#legend").innerHTML = CATEGORIES.map(c => `<button data-cat="${esc(c)}" aria-pressed="false" style="--c:${CONFIG.CATEGORY_COLORS[c]}"><i></i>${esc(c)}<small>${MODULES.filter(m => m.category === c).length}</small></button>`).join("");
+$("#legend").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  activeCategory = activeCategory === b.dataset.cat ? null : b.dataset.cat;
+  $("#legend").classList.toggle("filtering", !!activeCategory);
+  $("#legend").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.cat === activeCategory));
+  MODULES.forEach(m => {
+    const on = !activeCategory || m.category === activeCategory;
+    if (m.atlas && m.mix.t > 0) { applyMix(m); m.label.classList.toggle("dim", !on); return; }
+    const target = tintOf(m);
+    gsap.to(m.mesh.material.color, { r: target.r, g: target.g, b: target.b, duration: T(.5) });
+    m.label.classList.toggle("dim", !on);
+  });
+});
+
+const maxF = RANKED[0].featureCount;
+$("#board").innerHTML = RANKED.slice(0, 5).map((m, i) => `<li><button data-p="${m.prefix}" style="--c:${m.css}"><span class="rk">${i + 1}</span>
+  <span class="nm"><b>${m.prefix}</b>${esc(m.name)}</span><span class="ct">${m.featureCount}</span><span class="meter"><i style="width:${m.featureCount / maxF * 100}%"></i></span></button></li>`).join("");
+$("#board").addEventListener("click", e => { const b = e.target.closest("button"); if (b) openModule(BY[b.dataset.p]); });
+if (innerWidth <= 760) {   // mobile: the leaderboard folds away
+  const box = $("#boardBox"); box.dataset.mobile = "";
+  box.innerHTML = `<details><summary>Largest modules</summary>${box.querySelector("#board").outerHTML}</details>`;
+  box.querySelector("#board").addEventListener("click", e => { const b = e.target.closest("button"); if (b) openModule(BY[b.dataset.p]); });
+}
+
+/* =====================================================================
+   POINTER: hover lift and tooltip, click to open
+   ===================================================================== */
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), tooltip = $("#tooltip");
+let pointerDirty = false, downAt = null, pointer = { x: 0, y: 0, inside: false };
+canvas.addEventListener("pointermove", e => { pointer = { x: e.clientX, y: e.clientY, inside: true }; pointerDirty = true; });
+canvas.addEventListener("pointerleave", () => { pointer.inside = false; pointerDirty = true; });
+canvas.addEventListener("pointerdown", e => { downAt = { x: e.clientX, y: e.clientY }; lastInput = performance.now(); $("#hint").classList.add("gone"); });
+canvas.addEventListener("pointerup", e => {
+  if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;
+  pointer = { x: e.clientX, y: e.clientY, inside: true }; pick();
+  if (hoveredCity) { openCity(hoveredCity.app); return; }
+  if (hovered && hovered === atlasModule && hitPoint) { showProvince(provinceAt(hovered, hitPoint)); return; }
+  if (hovered) openModule(hovered, { flip: passport.classList.contains("open") });
+});
+canvas.addEventListener("wheel", () => { lastInput = performance.now(); $("#hint").classList.add("gone"); }, { passive: true });
+controls.addEventListener("start", () => { lastInput = performance.now(); closeResults(); });
+
+function pick() {
+  let hit = null;
+  if (pointer.inside && !flying) {
+    ndc.set(pointer.x / innerWidth * 2 - 1, -(pointer.y / innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const h = raycaster.intersectObjects([ocean, ...countryMeshes], false)[0];
+    hit = h && h.object !== ocean ? h.object.userData.m : null;
+    hitPoint = h ? h.point.clone().normalize() : null;
+  }
+  const city = pointer.inside && !flying ? cityAt(pointer.x, pointer.y) : null;
+  if (city !== hoveredCity) { hoveredCity?.el?.classList.toggle("on", hoveredCity === activeCity); hoveredCity = city; city?.el?.classList.add("on"); }
+  if (hoveredCity || (hit && hit === atlasModule)) {
+    if (hovered && hovered !== selected && hovered !== hit) { setLift(hovered, 1); setGlow(hovered, 0); }
+    hovered = hit; canvas.classList.add("hovering");
+    const p = hoveredCity ? hoveredCity.prov : provinceAt(hit, hitPoint);
+    tooltip.innerHTML = hoveredCity ? `<b style="color:${hoveredCity.capital ? "#FFE7A3" : "#fff"}">${esc(hoveredCity.app.name)}</b><span>${esc(p.name)} · ${hoveredCity.app.fields.length} fields</span>`
+      : `<b style="color:${p.css}">${esc(p.name)}</b><span>sub-module of ${hit.prefix} · ${p.apps.length} applications</span>`;
+    tooltip.classList.toggle("show", !("ontouchstart" in window && navigator.maxTouchPoints > 0));
+    tooltip.style.left = pointer.x + "px"; tooltip.style.top = pointer.y + "px";
+    return;
+  }
+  if (hit !== hovered) {
+    if (hovered && hovered !== selected) { setLift(hovered, 1); setGlow(hovered, 0); }
+    hovered = hit;
+    if (hovered && hovered !== selected) { setLift(hovered, CONFIG.HOVER_LIFT, .3); setGlow(hovered, .22); }
+    canvas.classList.toggle("hovering", !!hovered);
+    tooltip.innerHTML = hovered ? `<b style="color:${hovered.css}">${hovered.prefix}</b>${esc(hovered.name)} <span>${hovered.featureCount} features</span>` : "";
+  }
+  tooltip.classList.toggle("show", !!hovered && !("ontouchstart" in window && navigator.maxTouchPoints > 0));
+  if (hovered) tooltip.style.left = pointer.x + "px", tooltip.style.top = pointer.y + "px";
+}
+
+addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (results.classList.contains("open")) { closeResults(); search.focus(); return; }
+  if (panelView === "city" && selected) { backToPassport(); return; }
+  closePassport();
+});
+addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; shiftView(passport.classList.contains("open")); applyView(); });
+
+/* =====================================================================
+   LOOP
+   ===================================================================== */
+renderer.setSize(innerWidth, innerHeight, false); applyView();
+updateVisited(false);
+const clock = new THREE.Clock();
+function frame() {
+  const t = clock.getElapsedTime();
+  ocean.material.uniforms.uTime.value = t;
+  stars.rotation.y = t * .004;
+  controls.autoRotate = !flying && !selected && performance.now() - lastInput > CONFIG.IDLE_BEFORE_ROTATE_MS;
+  if (!flying) controls.update();
+  if (pointerDirty || controls.autoRotate || atlasModule) { pick(); pointerDirty = false; }
+  updateLabels();
+  updateAtlas();
+  if (beacon.visible && activeCity) { const s = (t % 1.6) / 1.6; beacon.scale.setScalar(activeCity.r * (1.8 + 3.4 * s)); beacon.material.opacity = (1 - s) * .9; }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+// the one orchestrated entrance: the camera arrives and the land rises out of the sea, largest first
+MODULES.forEach(m => m.group.scale.setScalar(.975));
+BY_SIZE.forEach((m, i) => gsap.to(m.group.scale, { x: 1, y: 1, z: 1, duration: T(.9), delay: T(.5 + i * .045), ease: "back.out(2)" }));
+labelsEl.style.opacity = 0; gsap.to(labelsEl, { opacity: 1, duration: T(1), delay: T(1.6) });
+flyTo(new THREE.Vector3(.35, .42, 1), CONFIG.HOME_DISTANCE * fit(), 2.6);
+frame();
+window.__globe = { MODULES, owner, camera, ATLAS };   // handy for checking the map in the console
+loadAtlas().then(ok => {
+  if (!ok || !selected) return;
+  enterAtlas(selected); flyTo(selected.center, atlasDistance(selected), 1);
+  if (panelView === "passport") fillPassport(selected);
+}).catch(e => console.warn("The application data could not be read:", e));
+</script>
+</body>
+</html>
